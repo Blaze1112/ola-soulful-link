@@ -82,7 +82,7 @@ function ReportsPage() {
       <div className="flex items-end justify-between px-1">
         <div>
           <p className="text-[10px] uppercase tracking-[0.28em] text-muted-foreground flex items-center gap-2 font-mono">
-            <span className="neo-live-dot" /> RELATÓRIOS · {PERIODS.find((p) => p.id === period)?.label}
+            <span className="inline-block size-1.5 rounded-full bg-success" /> RELATÓRIOS · {PERIODS.find((p) => p.id === period)?.label}
           </p>
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1.5">
             <span className="text-muted-foreground font-mono text-sm mr-2">//</span>Análise
@@ -91,7 +91,7 @@ function ReportsPage() {
       </div>
 
       {/* Period selector */}
-      <Card className="rounded-2xl neo-card p-2 flex items-center gap-1.5 flex-wrap">
+      <Card className="rounded-2xl saas-surface p-2 flex items-center gap-1.5 flex-wrap">
         {PERIODS.map((p) => (
           <Button
             key={p.id}
@@ -119,8 +119,8 @@ function ReportsPage() {
       </div>
 
       {/* Main chart */}
-      <Card className="rounded-2xl neo-card neo-corner p-5 relative overflow-hidden">
-        <div aria-hidden className="absolute inset-0 neo-grid opacity-[0.25] pointer-events-none" />
+      <Card className="rounded-2xl saas-surface  p-5 relative overflow-hidden">
+        
         <div className="relative flex items-center justify-between mb-4">
           <div>
             <h3 className="text-[10px] font-mono uppercase tracking-[0.28em] text-muted-foreground flex items-center gap-2">
@@ -165,7 +165,7 @@ function ReportsPage() {
 
       {/* Split: donut + bars */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="rounded-2xl neo-card p-5">
+        <Card className="rounded-2xl saas-surface p-5">
           <h3 className="text-[10px] font-mono uppercase tracking-[0.28em] text-muted-foreground">Métodos de pagamento</h3>
           <div className="mt-4 flex items-center gap-4">
             <div className="relative h-48 w-48 shrink-0">
@@ -182,7 +182,7 @@ function ReportsPage() {
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-muted-foreground">Volume</p>
-                <p className="text-xl font-semibold tabular-nums text-neo-glow">{fmt(mpesaSum + emolaSum)}</p>
+                <p className="text-xl font-semibold tabular-nums ">{fmt(mpesaSum + emolaSum)}</p>
                 <p className="text-[9px] font-mono text-muted-foreground">{unit}</p>
               </div>
             </div>
@@ -193,7 +193,7 @@ function ReportsPage() {
           </div>
         </Card>
 
-        <Card className="rounded-2xl neo-card p-5">
+        <Card className="rounded-2xl saas-surface p-5">
           <h3 className="text-[10px] font-mono uppercase tracking-[0.28em] text-muted-foreground mb-3">Transações por dia</h3>
           <div className="h-48 w-full">
             <ResponsiveContainer>
@@ -216,7 +216,7 @@ function ReportsPage() {
 function StatCard({ icon: Icon, label, value, delta }: { icon: React.ElementType; label: string; value: string; delta: number }) {
   const up = delta >= 0;
   return (
-    <Card className="rounded-2xl neo-card neo-corner p-4 relative overflow-hidden">
+    <Card className="rounded-2xl saas-surface  p-4 relative overflow-hidden">
       <div aria-hidden className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
       <div className="relative flex items-center gap-2">
         <div className="h-9 w-9 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-primary-glow">
@@ -224,7 +224,7 @@ function StatCard({ icon: Icon, label, value, delta }: { icon: React.ElementType
         </div>
         <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground">{label}</span>
       </div>
-      <p className="relative mt-3 text-xl md:text-2xl font-semibold tabular-nums text-neo-glow">{value}</p>
+      <p className="relative mt-3 text-xl md:text-2xl font-semibold tabular-nums ">{value}</p>
       <p className={`relative text-[11px] font-mono mt-1 flex items-center gap-1 ${up ? "text-emerald-400" : "text-red-400"}`}>
         {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
         {up ? "+" : ""}{delta.toFixed(1)}%

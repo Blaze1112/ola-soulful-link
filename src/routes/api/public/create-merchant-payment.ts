@@ -36,6 +36,8 @@ export const Route = createFileRoute("/api/public/create-merchant-payment")({
           const amount = Number(body?.amount);
           const customer_email = body?.customer_email ? String(body.customer_email).trim() : "";
           const webhook_url = body?.webhook_url ? String(body.webhook_url) : null;
+          const { validateMerchantWebhookUrl } = await import("@/lib/merchant-webhook.server");
+          if (webhook_url && !validateMerchantWebhookUrl(webhook_url)) { await log(400); return Response.json({ error: "webhook_url inválido (https público obrigatório)" }, { status: 400 }); }
 
           if (!nome_cliente) { await log(400); return Response.json({ error: "nome_cliente obrigatório" }, { status: 400 }); }
           if (!nationalEmailSchema.safeParse(customer_email).success) { await log(400); return Response.json({ error: "customer_email obrigatório e válido" }, { status: 400 }); }

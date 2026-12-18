@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
 // Reconciliação automática: consulta o gateway para transacções pendentes
 // que já têm referência (external_ref) e fecha-as como paid/failed.
@@ -6,8 +7,11 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/public/reconcile-pending")({
   server: {
     handlers: {
-      POST: async () => run(),
-      GET: async () => run(),
+      POST: async ({ request }) => {
+        const denied = await authenticateCronRequest(request);
+        if (denied) return new Response("Unauthorized", { status: 401 });
+        return run();
+      },
     },
   },
 });

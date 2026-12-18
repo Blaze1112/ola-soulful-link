@@ -125,6 +125,11 @@ export async function notifyNewSale(supabaseAdmin: any, txId: string) {
     return;
   }
 
+  try {
+    const { forwardMerchantWebhook } = await import("./merchant-webhook.server");
+    await forwardMerchantWebhook(supabaseAdmin, txId);
+  } catch { console.error("[merchant-webhook] delivery failed"); }
+
   // Buyer delivery is independent from the seller's notification preferences.
   try {
     const { sendPurchaseEmails } = await import('./purchase-email.server');

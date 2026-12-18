@@ -47,12 +47,9 @@ export const Route = createFileRoute("/api/public/pagaja-webhook")({
           }
           if (!/paid|succeed|success|complete|approved/.test(status)) return Response.json({ ok: true, pending: true });
 
-          const { data: changed } = await supabaseAdmin.from("transactions")
-            .update({ status: "paid" }).eq("id", tx.id).eq("status", "pending").select("id").maybeSingle();
+          const { data: changed, error: settlementError } = await supabaseAdmin.rpc("credit_pending_transaction", { p_transaction_id: tx.id, p_event_id: `pagaja:${ref}` });
+          if (settlementError) return Response.json({ ok: false }, { status: 500 });
           if (!changed) return Response.json({ ok: true, already: true });
-          const { data: prof } = await supabaseAdmin.from("profiles").select("balance_mzn").eq("id", tx.user_id).maybeSingle();
-          await supabaseAdmin.from("profiles")
-            .update({ balance_mzn: Number(prof?.balance_mzn ?? 0) + Number(tx.net_mzn) }).eq("id", tx.user_id);
           try {
             const { notifyNewSale } = await import("@/lib/sale-notify.server");
             await notifyNewSale(supabaseAdmin, tx.id);

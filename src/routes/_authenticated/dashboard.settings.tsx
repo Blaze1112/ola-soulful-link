@@ -118,7 +118,7 @@ function SettingsPage() {
       <SellerMetaSettings />
       {/* Gateway */}
       <Card className="relative overflow-hidden rounded-2xl p-5 bg-card/40 border border-white/5">
-        <div aria-hidden className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-primary/15 blur-3xl" />
+        
         <div className="flex items-start justify-between relative">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">

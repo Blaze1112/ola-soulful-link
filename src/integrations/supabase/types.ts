@@ -1278,6 +1278,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_withdrawal: { Args: { p_withdrawal_id: string }; Returns: Json }
+      credit_pending_transaction: {
+        Args: { p_event_id: string; p_transaction_id: string }
+        Returns: boolean
+      }
       decide_zar_withdrawal: {
         Args: {
           p_id: string

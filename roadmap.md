@@ -1,11 +1,20 @@
-# Security review — scope confirmation pending
+# Complete security and premium workspace review
 
 - [x] Confirm actual profile/withdrawal columns and policies; apply finance guards without UI changes.
 - [x] Fourteen rollback-only database regression checks passed for protected fields, editable profile contacts, withdrawal limits and server operations; 22 existing PayNow/gateway/Pagar tests passed.
 - [x] Signed-in browser saved the existing profile without changing values; a direct balance update failed with HTTP 403 / 42501.
 - [ ] Verify actual admin withdrawal approval/rejection; requires an authorized admin action on a pending request, no real withdrawal processed.
 - [ ] Real PayNow payment/callback remains buyer-authorized only; TEST transactions must never credit balances.
-- [ ] Confirm whether to continue with security prompts 2–5, optional cleanup and the redesign; awaiting scope selection.
+- [ ] Remove debug data exposure; sanitize public widget notifications and fix script origin.
+- [ ] Make legacy gateway settlement and national withdrawal approval atomic; preserve PayNow verified settlement.
+- [ ] Centralize signed merchant delivery with public-HTTPS validation and safe metadata merges.
+- [ ] Protect reconciliation with authenticated POST and repair the managed schedule; do not expose or write Vault secrets.
+- [ ] Add temporary named-secret fallbacks without changing provider accounts or splits.
+- [ ] Apply scoped premium tokens and Geist fonts; preserve landing and checkout styles.
+- [ ] Group navigation with protected admin visibility and add command search.
+- [ ] Restyle the overview with existing currency-isolated data, reusable stat cards and headers.
+- [ ] Apply headers, surfaces, tables and empty states to the ten requested internal pages without changing forms or queries.
+- [ ] Verify targeted security tests, browser endpoints, desktop/mobile themes and unchanged public checkout; commit all changes.
 
 # Restore previous Paystack account
 

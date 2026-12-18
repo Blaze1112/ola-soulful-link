@@ -1,7 +1,7 @@
 export async function paystackRequest(path: string, body?: Record<string, unknown>) {
   // Builder restored the previous account through the saved provider secret.
   // Both API requests and webhook signatures use the same server-only value.
-  const key = process.env["STRIPE_LIVE_API_KEY"];
+  const key = process.env["PAYSTACK_SECRET_KEY"] ?? process.env["STRIPE_LIVE_API_KEY"];
   if (!key) throw new Error("Paystack ainda não está configurada");
   // Enforce the account-wide settlement destination for every new payment.
   // Provider allocation follows this split; accounting fees do not override it.

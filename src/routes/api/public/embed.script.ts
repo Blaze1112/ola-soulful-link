@@ -2,17 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 
 const EMBED_JS = `(function() {
   var userId = null;
-  var origin = window.location.origin;
+  var origin = null;
 
   // Parse user_id from the script tag
   var scripts = document.getElementsByTagName('script');
   for (var i = 0; i < scripts.length; i++) {
     var src = scripts[i].src || '';
     var match = src.match(/[?&]user_id=([^&]+)/);
-    if (match) userId = decodeURIComponent(match[1]);
+    if (match && src.indexOf('/api/public/embed/script') !== -1) {
+      userId = decodeURIComponent(match[1]);
+      origin = new URL(src).origin;
+    }
   }
 
-  if (!userId) return;
+  if (!userId || !origin) return;
 
   var container = document.createElement('div');
   container.id = 'redoxpay-notifications';
@@ -20,9 +23,9 @@ const EMBED_JS = `(function() {
   document.body.appendChild(container);
 
   function createCard(data) {
-    var amount = data.data && data.data.amount_mzn ? Number(data.data.amount_mzn).toLocaleString('pt-MZ', { style: 'currency', currency: data.data.currency || 'MZN' }) : '';
-    var customer = (data.data && data.data.customer_name) || 'Cliente';
-    var product = (data.data && data.data.product_name) || '';
+    var amount = Number(data.amount || 0).toLocaleString('pt-MZ', { style: 'currency', currency: data.currency || 'MZN' });
+    var customer = data.customer_first_name || 'Cliente';
+    var product = data.product_name || '';
 
     var card = document.createElement('div');
     card.style.cssText = 'pointer-events:auto;background:linear-gradient(135deg,#1a0a0a,#2d1515);border-left:4px solid #ff3333;border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 30px rgba(255,51,51,0.2);display:flex;align-items:flex-start;gap:12px;animation:redoxpaySlideIn 0.4s ease-out;';

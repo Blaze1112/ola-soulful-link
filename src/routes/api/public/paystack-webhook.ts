@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
       if (!signature || !/^[a-f0-9]{128}$/i.test(signature)) return new Response("Invalid signature", { status: 401 });
       // The builder supplied this already-saved secret reference for Paystack;
       // connector keys are gateway credentials and cannot verify provider HMACs.
-      const secret = process.env["STRIPE_LIVE_API_KEY"];
+      const secret = process.env["PAYSTACK_SECRET_KEY"] ?? process.env["STRIPE_LIVE_API_KEY"];
       if (!secret) return new Response("Webhook signature secret not configured", { status: 503 });
       if (Number(request.headers.get("content-length") ?? 0) > 100000) return new Response("Payload too large", { status: 413 });
       const body = await request.text();

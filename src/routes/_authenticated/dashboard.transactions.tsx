@@ -65,17 +65,17 @@ function TxPage() {
       <div className="flex items-center justify-between gap-3 px-1">
         <div>
           <div className="flex items-center gap-2">
-            <span className="neo-chip">
+            <span className="saas-chip">
               <Activity className="h-3 w-3" /> LIVE
             </span>
             {isFetching && <span className="text-[10px] text-muted-foreground uppercase tracking-widest">sync…</span>}
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-neo-glow">Transações · {unit}</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight ">Transações · {unit}</h1>
           <p className="text-sm text-muted-foreground">Fluxo em tempo real · {data.length} operações</p>
         </div>
         <Button
           onClick={() => refetch()}
-          className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl neo-card hover:brightness-110 transition"
+          className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl saas-surface hover:brightness-110 transition"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
         </Button>
@@ -99,7 +99,7 @@ function TxPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Pesquisar por cliente, telefone, ref…"
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl neo-card text-sm outline-none focus:ring-2 focus:ring-primary/40"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl saas-surface text-sm outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
         <div className="flex gap-2 overflow-x-auto">
@@ -115,7 +115,7 @@ function TxPage() {
               className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition ${
                 filter === k
                   ? "bg-foreground text-background shadow-lg"
-                  : "neo-card hover:brightness-110"
+                  : "saas-surface hover:brightness-110"
               }`}
             >
               {l}
@@ -128,7 +128,7 @@ function TxPage() {
       </div>
 
       {/* Mobile — card list */}
-      <div className="lg:hidden neo-card neo-corner rounded-2xl divide-y divide-border/50 overflow-hidden">
+      <div className="lg:hidden saas-surface  rounded-2xl divide-y divide-border/50 overflow-hidden">
         {isLoading && <p className="p-8 text-center text-muted-foreground text-sm">Carregando…</p>}
         {!isLoading && !filtered.length && <p className="p-8 text-center text-muted-foreground text-sm">Nenhuma transação.</p>}
         {filtered.map((t) => {
@@ -159,7 +159,7 @@ function TxPage() {
       </div>
 
       {/* Desktop — full table */}
-      <div className="hidden lg:block neo-card neo-corner rounded-2xl overflow-hidden">
+      <div className="hidden lg:block saas-surface  rounded-2xl overflow-hidden">
         {isLoading ? (
           <p className="p-10 text-center text-muted-foreground text-sm">Carregando…</p>
         ) : !filtered.length ? (
@@ -199,7 +199,7 @@ function TxPage() {
                       </td>
                       <td className="py-3 px-3 tabular-nums text-muted-foreground">{t.customer_phone || "—"}</td>
                       <td className="py-3 px-3"><MethodBadge method={t.method} compact /></td>
-                      <td className="py-3 px-3 text-right tabular-nums font-semibold text-neo-glow">{fmtMT(amt)}</td>
+                      <td className="py-3 px-3 text-right tabular-nums font-semibold ">{fmtMT(amt)}</td>
                       <td className="py-3 px-3 text-right tabular-nums text-muted-foreground">
                         {t.status === "paid" ? <>-{fmtMT2(tFee)} {unit}</> : "—"}
                       </td>
@@ -246,12 +246,12 @@ function KpiCard({ label, value, icon, tone }: { label: string; value: string; i
     rose: "text-rose-500 bg-rose-500/10",
   }[tone];
   return (
-    <div className="neo-card neo-corner rounded-2xl p-4">
+    <div className="saas-surface  rounded-2xl p-4">
       <div className="flex items-center justify-between">
         <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{label}</span>
         <span className={`h-7 w-7 rounded-lg inline-flex items-center justify-center ${toneCls}`}>{icon}</span>
       </div>
-      <p className="mt-2 text-xl font-semibold tabular-nums text-neo-glow">{value}</p>
+      <p className="mt-2 text-xl font-semibold tabular-nums ">{value}</p>
     </div>
   );
 }

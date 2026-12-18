@@ -18,7 +18,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TxunaEmolaRouteImport } from './routes/txuna-emola'
 import { Route as TxunaMpesaRouteImport } from './routes/txuna-mpesa'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
-import { Route as ApiDebugNotificationRouteImport } from './routes/api/debug-notification'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as LSlugRouteImport } from './routes/l.$slug'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
@@ -104,11 +103,6 @@ const TxunaMpesaRoute = TxunaMpesaRouteImport.update({
 const UnsubscribeRoute = UnsubscribeRouteImport.update({
   id: '/unsubscribe',
   path: '/unsubscribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiDebugNotificationRoute = ApiDebugNotificationRouteImport.update({
-  id: '/api/debug-notification',
-  path: '/api/debug-notification',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CSlugRoute = CSlugRouteImport.update({
@@ -361,7 +355,6 @@ export interface FileRoutesByFullPath {
   '/txuna-emola': typeof TxunaEmolaRoute
   '/txuna-mpesa': typeof TxunaMpesaRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/api/debug-notification': typeof ApiDebugNotificationRoute
   '/c/$slug': typeof CSlugRoute
   '/l/$slug': typeof LSlugRoute
   '/dashboard/admin': typeof AuthenticatedDashboardAdminRouteWithChildren
@@ -414,7 +407,6 @@ export interface FileRoutesByTo {
   '/txuna-emola': typeof TxunaEmolaRoute
   '/txuna-mpesa': typeof TxunaMpesaRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/api/debug-notification': typeof ApiDebugNotificationRoute
   '/c/$slug': typeof CSlugRoute
   '/l/$slug': typeof LSlugRoute
   '/dashboard/admin': typeof AuthenticatedDashboardAdminRouteWithChildren
@@ -469,7 +461,6 @@ export interface FileRoutesById {
   '/txuna-emola': typeof TxunaEmolaRoute
   '/txuna-mpesa': typeof TxunaMpesaRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/api/debug-notification': typeof ApiDebugNotificationRoute
   '/c/$slug': typeof CSlugRoute
   '/l/$slug': typeof LSlugRoute
   '/_authenticated/dashboard/admin': typeof AuthenticatedDashboardAdminRouteWithChildren
@@ -524,7 +515,6 @@ export interface FileRouteTypes {
     | '/txuna-emola'
     | '/txuna-mpesa'
     | '/unsubscribe'
-    | '/api/debug-notification'
     | '/c/$slug'
     | '/l/$slug'
     | '/dashboard/admin'
@@ -577,7 +567,6 @@ export interface FileRouteTypes {
     | '/txuna-emola'
     | '/txuna-mpesa'
     | '/unsubscribe'
-    | '/api/debug-notification'
     | '/c/$slug'
     | '/l/$slug'
     | '/dashboard/admin'
@@ -631,7 +620,6 @@ export interface FileRouteTypes {
     | '/txuna-emola'
     | '/txuna-mpesa'
     | '/unsubscribe'
-    | '/api/debug-notification'
     | '/c/$slug'
     | '/l/$slug'
     | '/_authenticated/dashboard/admin'
@@ -686,7 +674,6 @@ export interface RootRouteChildren {
   TxunaEmolaRoute: typeof TxunaEmolaRoute
   TxunaMpesaRoute: typeof TxunaMpesaRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
-  ApiDebugNotificationRoute: typeof ApiDebugNotificationRoute
   CSlugRoute: typeof CSlugRoute
   LSlugRoute: typeof LSlugRoute
   ApiPublicCheckPaymentStatusRoute: typeof ApiPublicCheckPaymentStatusRoute
@@ -771,13 +758,6 @@ declare module '@tanstack/react-router' {
       path: '/unsubscribe'
       fullPath: '/unsubscribe'
       preLoaderRoute: typeof UnsubscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/debug-notification': {
-      id: '/api/debug-notification'
-      path: '/api/debug-notification'
-      fullPath: '/api/debug-notification'
-      preLoaderRoute: typeof ApiDebugNotificationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/c/$slug': {
@@ -1179,7 +1159,6 @@ const rootRouteChildren: RootRouteChildren = {
   TxunaEmolaRoute: TxunaEmolaRoute,
   TxunaMpesaRoute: TxunaMpesaRoute,
   UnsubscribeRoute: UnsubscribeRoute,
-  ApiDebugNotificationRoute: ApiDebugNotificationRoute,
   CSlugRoute: CSlugRoute,
   LSlugRoute: LSlugRoute,
   ApiPublicCheckPaymentStatusRoute: ApiPublicCheckPaymentStatusRoute,

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/public/checkout-events")({
     if (!input.session_id || !input.token) {
       if (input.event !== "visited") return new Response(null, { status: 400 });
       // Hash network identity with a daily server-side salt; never store raw IPs or user agents.
-      const salt = process.env["SUPABASE_SERVICE_ROLE_KEY"] || "";
+      const salt = process.env["ANALYTICS_HASH_SALT"] ?? process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";
       const requestHash = await hash(`${salt}:${new Date().toISOString().slice(0, 10)}:${request.headers.get("cf-connecting-ip") || "local"}:${request.headers.get("user-agent") || ""}`);
       const { count, error: countError } = await supabaseAdmin.from("checkout_sessions").select("id", { count: "exact", head: true }).eq("request_hash", requestHash).gte("created_at", new Date(Date.now() - 3600000).toISOString());
       if (countError) return new Response(null, { status: 503 });

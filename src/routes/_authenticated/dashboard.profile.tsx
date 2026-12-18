@@ -61,8 +61,8 @@ function Page() {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <div className="neo-card neo-corner rounded-3xl h-40" />
-        <div className="neo-card neo-corner rounded-3xl h-96" />
+        <div className="saas-surface  rounded-3xl h-40" />
+        <div className="saas-surface  rounded-3xl h-96" />
       </div>
     );
   }
@@ -73,10 +73,10 @@ function Page() {
   return (
     <div className="space-y-5 pb-24 max-w-3xl mx-auto">
       {/* HERO */}
-      <div className="relative overflow-hidden rounded-3xl neo-card neo-corner p-6 md:p-8">
-        <div aria-hidden className="absolute inset-0 neo-grid opacity-[0.3] pointer-events-none" />
-        <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/25 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-primary-glow/20 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl saas-surface  p-6 md:p-8">
+        
+        
+        
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-glow to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
         <div className="relative flex items-start gap-4">
@@ -87,12 +87,12 @@ function Page() {
             <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-muted-foreground font-mono">
               <span className="h-1.5 w-1.5 rounded-full bg-primary-glow" /> USER ACCOUNT · {form.account_type === "company" ? "COMPANY" : "PERSON"}
             </div>
-            <h1 className="mt-1.5 text-2xl md:text-3xl font-semibold tracking-tight text-neo-glow truncate">{displayName}</h1>
+            <h1 className="mt-1.5 text-2xl md:text-3xl font-semibold tracking-tight  truncate">{displayName}</h1>
             <p className="text-sm text-muted-foreground truncate">{email}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="neo-chip"><ShieldCheck className="h-3 w-3 text-emerald-500" /> VERIFIED</span>
-              {isMerchant && <span className="neo-chip"><Wallet className="h-3 w-3 text-primary-glow" /> MERCHANT API</span>}
-              <span className="neo-chip"><Bell className="h-3 w-3" /> {notificationsEnabled ? "NOTIF ON" : "NOTIF OFF"}</span>
+              <span className="saas-chip"><ShieldCheck className="h-3 w-3 text-emerald-500" /> VERIFIED</span>
+              {isMerchant && <span className="saas-chip"><Wallet className="h-3 w-3 text-primary-glow" /> MERCHANT API</span>}
+              <span className="saas-chip"><Bell className="h-3 w-3" /> {notificationsEnabled ? "NOTIF ON" : "NOTIF OFF"}</span>
             </div>
           </div>
         </div>
@@ -100,7 +100,7 @@ function Page() {
 
       {/* IDENTIDADE */}
       <SectionTitle icon={<User className="h-4 w-4" />} title="Identidade" desc="Os seus dados públicos e de negócio" />
-      <Card className="neo-card neo-corner rounded-2xl p-5 space-y-4">
+      <Card className="saas-surface  rounded-2xl p-5 space-y-4">
         <Field label="Nome completo">
           <Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
         </Field>
@@ -124,7 +124,7 @@ function Page() {
 
       {/* SUPORTE */}
       <SectionTitle icon={<Phone className="h-4 w-4" />} title="Contactos de suporte" desc="Usados nos SMS pós-venda enviados ao cliente" />
-      <Card className="neo-card neo-corner rounded-2xl p-5 space-y-4">
+      <Card className="saas-surface  rounded-2xl p-5 space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Suporte 1">
             <Input value={form.support_phone} placeholder="258840000000"
@@ -141,7 +141,7 @@ function Page() {
       {isMerchant && (
         <>
           <SectionTitle icon={<Wallet className="h-4 w-4" />} title="Payout direto" desc="Merchant API — receba directamente nas carteiras móveis" />
-          <Card className="neo-card neo-corner rounded-2xl p-5 space-y-3 ring-1 ring-primary/30 shadow-[0_0_30px_-12px_var(--primary-glow)]">
+          <Card className="saas-surface  rounded-2xl p-5 space-y-3 ring-1 ring-primary/30 shadow-[0_0_30px_-12px_var(--primary-glow)]">
             <div className="grid grid-cols-2 gap-3">
               <Field label="M-Pesa payout">
                 <Input value={form.payout_mpesa_phone} placeholder="8XXXXXXXX"
@@ -158,7 +158,7 @@ function Page() {
 
       {/* PREFERÊNCIAS */}
       <SectionTitle icon={<Bell className="h-4 w-4" />} title="Preferências" desc="Notificações e moeda apresentada" />
-      <Card className="neo-card neo-corner rounded-2xl p-5 space-y-4">
+      <Card className="saas-surface  rounded-2xl p-5 space-y-4">
         <Field label="Moeda preferida (notificações)">
           <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -180,7 +180,7 @@ function Page() {
       </Card>
 
       {/* SESSÃO */}
-      <Card className="neo-card neo-corner rounded-2xl p-4">
+      <Card className="saas-surface  rounded-2xl p-4">
         <Button variant="ghost" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl" onClick={signOut}>
           <LogOut className="h-4 w-4 mr-2" /> Terminar sessão
         </Button>

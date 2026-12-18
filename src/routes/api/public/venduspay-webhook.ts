@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/public/venduspay-webhook")({
   server: { handlers: { POST: async ({ request }) => {
     const raw = await request.text();
+    // TODO: remove STRIPE_WEBHOOK_SECRET fallback after dedicated-secret migration.
     // Prefer the dedicated secret; fall back to the one the user saved as STRIPE_WEBHOOK_SECRET.
     const secret = process.env["VENDUSPAY_WEBHOOK_SECRET"] || process.env["STRIPE_WEBHOOK_SECRET"];
     const { validVendusWebhook, vendusStatus } = await import("@/lib/venduspay.server");

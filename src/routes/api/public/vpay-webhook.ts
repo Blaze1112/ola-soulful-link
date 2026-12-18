@@ -31,28 +31,14 @@ export const Route = createFileRoute("/api/public/vpay-webhook")({
           }
           if (st !== "paid") return Response.json({ ok: true, pending: true });
 
-          const { data: changed } = await supabaseAdmin.from("transactions")
-            .update({ status: "paid" }).eq("id", tx.id).eq("status", "pending").select("id").maybeSingle();
+          const { data: changed, error: settlementError } = await supabaseAdmin.rpc("credit_pending_transaction", { p_transaction_id: tx.id, p_event_id: `vpay:${ref}` });
+          if (settlementError) return Response.json({ ok: false }, { status: 500 });
           if (!changed) return Response.json({ ok: true, already: true });
 
-          const { data: prof } = await supabaseAdmin.from("profiles").select("balance_mzn").eq("id", tx.user_id).maybeSingle();
-          await supabaseAdmin.from("profiles")
-            .update({ balance_mzn: Number(prof?.balance_mzn ?? 0) + Number(tx.net_mzn) }).eq("id", tx.user_id);
-
-          const meta = (tx.metadata ?? {}) as any;
-          if (meta?.source === "merchant_api" && meta?.webhook_url) {
-            try {
-              await fetch(String(meta.webhook_url), {
-                method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: "paid", partner_transaction_id: tx.external_ref }),
-              });
-            } catch (e) { console.log("[vpay-webhook] merchant forward failed", e); }
-          } else {
-            try {
-              const { notifyNewSale } = await import("@/lib/sale-notify.server");
-              await notifyNewSale(supabaseAdmin, tx.id);
-            } catch (e) { console.log("[vpay-webhook] notifyNewSale failed", e); }
-          }
+          try {
+            const { notifyNewSale } = await import("@/lib/sale-notify.server");
+            await notifyNewSale(supabaseAdmin, tx.id);
+          } catch (e) { console.log("[vpay-webhook] notifyNewSale failed", e); }
           return Response.json({ ok: true });
         } catch (e) {
           console.log("[vpay-webhook] error", e);

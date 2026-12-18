@@ -142,10 +142,10 @@ function IntegrationsPage() {
   return (
     <div className="space-y-5 pb-24 max-w-5xl mx-auto">
       {/* HERO HUD */}
-      <div className="relative overflow-hidden rounded-3xl neo-card neo-corner p-6 md:p-8">
-        <div aria-hidden className="absolute inset-0 neo-grid opacity-[0.3] pointer-events-none" />
-        <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/25 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-primary-glow/20 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl saas-surface  p-6 md:p-8">
+        
+        
+        
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-glow to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
         <div className="relative flex items-start gap-4">
@@ -156,11 +156,11 @@ function IntegrationsPage() {
             <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-muted-foreground font-mono">
               <span className="h-1.5 w-1.5 rounded-full bg-primary-glow" /> LINK LAYER · v2.0
             </div>
-            <h1 className="mt-1.5 text-2xl md:text-3xl font-semibold tracking-tight text-neo-glow">Integrações</h1>
+            <h1 className="mt-1.5 text-2xl md:text-3xl font-semibold tracking-tight ">Integrações</h1>
             <p className="text-sm text-muted-foreground">Conecte notificações, rastreamento e SMS às suas vendas</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="neo-chip"><CheckCircle2 className="h-3 w-3 text-emerald-500" /> {totalActive}/{total} ativas</span>
-              <span className="neo-chip">
+              <span className="saas-chip"><CheckCircle2 className="h-3 w-3 text-emerald-500" /> {totalActive}/{total} ativas</span>
+              <span className="saas-chip">
                 {pushOn ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_currentColor]" /> : <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />}
                 PUSH {pushOn ? "ONLINE" : "OFFLINE"}
               </span>
@@ -175,7 +175,7 @@ function IntegrationsPage() {
       <SectionTitle icon={<Bell className="h-4 w-4" />} title="Notificações" desc="Alertas em tempo real para si" />
 
       {/* 1) Push Web App */}
-      <Card className="neo-card neo-corner rounded-2xl p-5 space-y-3">
+      <Card className="saas-surface  rounded-2xl p-5 space-y-3">
         <div className="flex items-start gap-3">
           <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-[0_0_20px_-4px_var(--primary-glow)]">
             <Bell className="h-5 w-5 text-white" />
@@ -199,7 +199,7 @@ function IntegrationsPage() {
       </Card>
 
       {/* 2) Personalizar push */}
-      <Card className="neo-card neo-corner rounded-2xl p-5 space-y-4">
+      <Card className="saas-surface  rounded-2xl p-5 space-y-4">
         <div className="flex items-start gap-3">
           <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-[0_0_20px_-4px_var(--primary-glow)]">
             <Sparkles className="h-5 w-5 text-white" />
@@ -461,7 +461,7 @@ function IntegrationCard({
 }) {
   const bgClass = iconBg.startsWith("bg-") ? iconBg : `bg-gradient-to-br ${iconBg}`;
   return (
-    <Card className={`neo-card neo-corner rounded-2xl p-5 space-y-3 transition-all ${enabled ? "ring-1 ring-primary/30 shadow-[0_0_30px_-12px_var(--primary-glow)]" : ""}`}>
+    <Card className={`saas-surface  rounded-2xl p-5 space-y-3 transition-all ${enabled ? "ring-1 ring-primary/30 shadow-[0_0_30px_-12px_var(--primary-glow)]" : ""}`}>
       <div className="flex items-start gap-3">
         <div className={`h-11 w-11 rounded-xl ${bgClass} flex items-center justify-center shrink-0 shadow-md`}>
           {icon}

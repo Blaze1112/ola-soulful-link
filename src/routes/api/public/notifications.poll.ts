@@ -1,37 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import { notificationWindow, publicNotification } from "@/lib/public-notifications";
 
 export const Route = createFileRoute("/api/public/notifications/poll")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const userId = url.searchParams.get("user_id");
-        const after = url.searchParams.get("after");
-
-        if (!userId) return new Response(JSON.stringify({ error: "Missing user_id" }), { status: 400 });
+        const window = notificationWindow(url.searchParams);
+        const headers = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
+        if (!window) return Response.json({ error: "Invalid user_id or after" }, { status: 400, headers });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        let query = supabaseAdmin
+        const query = supabaseAdmin
           .from("notifications")
-          .select("id,type,title,message,data,created_at")
-          .eq("user_id", userId)
+          .select("id,data,created_at")
+          .eq("user_id", window.userId)
           .eq("type", "sale")
           .order("created_at", { ascending: false })
-          .limit(10);
-
-        if (after) {
-          query = query.gt("created_at", after);
-        }
+          .gt("created_at", window.after)
+          .limit(5);
 
         const { data, error } = await query;
-        if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+        if (error) return Response.json({ error: "Notification lookup failed" }, { status: 500, headers });
 
-        return new Response(JSON.stringify(data ?? []), {
+        return new Response(JSON.stringify((data ?? []).map(publicNotification)), {
           headers: {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "no-store",
           },
         });
       },
