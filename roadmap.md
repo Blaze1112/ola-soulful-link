@@ -1,3 +1,12 @@
+# Security review — scope confirmation pending
+
+- [x] Confirm actual profile/withdrawal columns and policies; apply finance guards without UI changes.
+- [x] Fourteen rollback-only database regression checks passed for protected fields, editable profile contacts, withdrawal limits and server operations; 22 existing PayNow/gateway/Pagar tests passed.
+- [x] Signed-in browser saved the existing profile without changing values; a direct balance update failed with HTTP 403 / 42501.
+- [ ] Verify actual admin withdrawal approval/rejection; requires an authorized admin action on a pending request, no real withdrawal processed.
+- [ ] Real PayNow payment/callback remains buyer-authorized only; TEST transactions must never credit balances.
+- [ ] Confirm whether to continue with security prompts 2–5, optional cleanup and the redesign; awaiting scope selection.
+
 # Restore previous Paystack account
 
 - [x] Restore previous publishable key and global split with the securely re-entered provider secret shared by API requests and callback validation; national payments stay unchanged.

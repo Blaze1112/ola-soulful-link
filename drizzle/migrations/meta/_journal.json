@@ -99,6 +99,13 @@
       "when": 1794949599374,
       "tag": "0013_seller_meta_clients_zar_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797553698092,
+      "tag": "0014_guard_profile_finance_and_withdrawal_inserts",
+      "breakpoints": true
     }
   ]
 }
