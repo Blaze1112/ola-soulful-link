@@ -37,6 +37,16 @@ describe('private verified Meta transport',()=>{
   expect(body.data[0].user_data).not.toHaveProperty('ph');expect(String(call[1].body)).not.toContain('Buyer@Example.test');
   expect(f.tables['meta_conversion_events']?.[0]?.['status']).toBe('sent');
  });
+ it('never asks the runtime for the unsupported redirect mode that blocked every published send',async()=>{
+  const f=await fixture();const transport=vi.fn(async(_url:string,init:RequestInit)=>{if(init.redirect==='error')throw new TypeError('Invalid redirect value');return Response.json({events_received:1});});vi.stubGlobal('fetch',transport);
+  await sendMetaPurchase(f.client,'international','tx');
+  expect(f.tables['meta_conversion_events']?.[0]?.['status']).toBe('sent');
+ });
+ it('does not count a redirect as a delivered sale',async()=>{
+  const f=await fixture();vi.stubGlobal('fetch',vi.fn(async()=>new Response(null,{status:302,headers:{location:'https://example.test/'}})));
+  await sendMetaPurchase(f.client,'international','tx');
+  expect(f.tables['meta_conversion_events']?.[0]).toMatchObject({status:'failed',http_status:302});
+ });
  it('does not contact Meta for a withdrawn consent or undeclared product',async()=>{
   const f=await fixture();const transport=vi.fn();vi.stubGlobal('fetch',transport);f.consent['accepted']=false;
   await sendMetaPurchase(f.client,'international','tx');f.consent['accepted']=true;f.config['eligible_for_ads']=false;

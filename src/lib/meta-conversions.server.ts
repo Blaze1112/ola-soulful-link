@@ -52,18 +52,23 @@ export async function sendMetaPurchase(client:Client,kind:'national'|'internatio
   if(!latest||!latestConfig||latestConfig.pixel_id!==config.pixel_id||!canSendMetaPurchase(payment,latest,true)) {
     await client.from('meta_conversion_events').update({status:'skipped',reason:'Consentimento retirado',claim_until:null}).eq('id',event.id);return;
   }
+  let stage='token';
   try {
+    const access_token=await decryptToken(config.token_ciphertext);stage='transport';
     const currency='currency' in payment?payment.currency:'MZN';
     const value='amount_minor' in payment?Number(payment.amount_minor)/100:Number(payment.amount_mzn);
     const email=payment.customer_email?.trim().toLowerCase();
     const user_data={client_user_agent:consent.client_user_agent,...(email?{em:[await metaHash(email)]}:{}),...(consent.fbp?{fbp:consent.fbp}:{}),...(consent.fbc?{fbc:consent.fbc}:{})};
-    const response=await fetch(`https://graph.facebook.com/v26.0/${config.pixel_id}/events`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:await decryptToken(config.token_ciphertext),partner_agent:'lovable',data:[{event_name:'Purchase',event_id:eventId,event_time:Math.floor(Date.parse(payment.paid_at!)/1000),action_source:'website',event_source_url:`https://www.redoxpay.site/c/${encodeURIComponent(product.slug)}`,user_data,custom_data:{value,currency}}]}),signal:AbortSignal.timeout(5000),redirect:'error'});
-    const result=await response.json() as {events_received?:number;error?:{code?:number;is_transient?:boolean}};
+    const response=await fetch(`https://graph.facebook.com/v26.0/${config.pixel_id}/events`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token,partner_agent:'lovable',data:[{event_name:'Purchase',event_id:eventId,event_time:Math.floor(Date.parse(payment.paid_at!)/1000),action_source:'website',event_source_url:`https://www.redoxpay.site/c/${encodeURIComponent(product.slug)}`,user_data,custom_data:{value,currency}}]}),signal:AbortSignal.timeout(8000),redirect:'manual'});
+    stage='response';
+    const result=await response.json().catch(()=>({})) as {events_received?:number;error?:{code?:number;is_transient?:boolean}};
     const ok=response.ok && (result.events_received??0)>0;
     const retryable=response.status===429||response.status>=500||result.error?.is_transient===true;
     await client.from('meta_conversion_events').update({status:ok?'sent':'failed',sent_at:ok?new Date().toISOString():null,http_status:response.status,meta_error_code:result.error?.code??null,reason:ok?'Aceite pela Meta':`Meta rejeitou o evento${result.error?.code?` (código ${result.error.code})`:''}`,claim_until:null,attempts:!ok&&!retryable?2:event.attempts+1,next_attempt_at:new Date(Date.now()+(response.status===429?15*60000:60000)).toISOString()}).eq('id',event.id);
-  } catch {
-    await client.from('meta_conversion_events').update({status:'failed',reason:'Não foi possível confirmar a receção pela Meta',claim_until:null,next_attempt_at:new Date(Date.now()+60000).toISOString()}).eq('id',event.id);
+  } catch (cause) {
+    // Never log the token or buyer data; the stage and error name are enough to diagnose.
+    console.error('[meta] purchase delivery failed',stage,cause instanceof Error?cause.name:'unknown');
+    await client.from('meta_conversion_events').update({status:'failed',reason:stage==='token'?'Token guardado ilegível; guarde o token novamente':'Não foi possível confirmar a receção pela Meta',claim_until:null,next_attempt_at:new Date(Date.now()+60000).toISOString()}).eq('id',event.id);
   }
 }
 export async function retryMetaPurchases(client:Client) {

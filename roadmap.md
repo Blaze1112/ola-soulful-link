@@ -14,3 +14,6 @@
 - [ ] Sellers must declare each product eligible under their Meta dataset restrictions and save a valid Pixel/token. Existing products remain off until declared; token validity and external Meta receipt cannot be claimed from simulated transport tests.
 - [ ] Verify actual admin withdrawal approval/rejection with an authorized pending request; no real withdrawal was processed.
 - [ ] Configure front-matue's actual deliverable URL/file, provided by its seller, before claiming product delivery links.
+- [x] Fix published Meta delivery: the runtime rejected the fetch redirect mode before any request left, so every consented sale failed with no HTTP status; now uses manual redirects, records the failing stage, covered by tests.
+- [ ] Buyer consent uptake is low (1 of 5 paid sales for the reporting seller); waiting on the owner's choice of consent prompt.
+- [ ] The reporting seller's token decrypts and reaches Meta, but a read of the Pixel returns "Missing Permission"; whether it may post events is only known after the next consented LIVE sale post-publish.
