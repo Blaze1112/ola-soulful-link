@@ -75,25 +75,40 @@ export const getSellerMetaSettings = createServerFn({method:'GET'})
   .handler(async ({context,data})=>{
     await checkProductOwner(context.supabase,context.userId,data.product_id);
     const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-    const {data:row,error}=await supabaseAdmin.from('seller_meta_settings').select('pixel_id,updated_at').eq('user_id',context.userId).eq('scope_key',data.product_id??'account').maybeSingle();
+    const {data:scoped,error}=await supabaseAdmin.from('seller_meta_settings').select('pixel_id,updated_at,eligible_for_ads').eq('user_id',context.userId).eq('scope_key',data.product_id??'account').maybeSingle();
+    const {data:account}=data.product_id&&!scoped?await supabaseAdmin.from('seller_meta_settings').select('pixel_id,updated_at,eligible_for_ads').eq('user_id',context.userId).eq('scope_key','account').maybeSingle():{data:null};
+    const row=scoped??account;
+    let query=supabaseAdmin.from('meta_conversion_events').select('id,status,reason,http_status,event_time,created_at').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(20);
+    if(data.product_id)query=query.eq('product_id',data.product_id);
+    const {data:events}=await query;
     if(error) throw new Error('Não foi possível consultar a configuração Meta');
-    return {pixel_id:row?.pixel_id??'',configured:!!row,updated_at:row?.updated_at??null,sync_enabled:false};
+    return {pixel_id:row?.pixel_id??'',configured:!!row,updated_at:row?.updated_at??null,sync_enabled:!!data.product_id&&scoped?.eligible_for_ads===true,eligible_for_ads:!!data.product_id&&scoped?.eligible_for_ads===true,events:events??[]};
   });
 
 export const saveSellerMetaSettings = createServerFn({method:'POST'})
   .middleware([requireSupabaseAuth])
-  .inputValidator((v:unknown)=>metaScope.extend({pixel_id:z.string().trim().regex(/^\d{5,30}$/,'Pixel ID inválido'),token:z.string().trim().min(20).max(4000)}).parse(v))
+  .inputValidator((v:unknown)=>metaScope.extend({pixel_id:z.string().trim().regex(/^\d{5,30}$/,'Pixel ID inválido'),token:z.string().trim().max(4000).default(''),eligible_for_ads:z.boolean().default(false)}).parse(v))
   .handler(async ({context,data})=>{
     await checkProductOwner(context.supabase,context.userId,data.product_id);
-    const raw=process.env['SELLER_META_TOKEN_ENCRYPTION_KEY'];
-    if(!raw) throw new Error('Armazenamento seguro indisponível');
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
-    const key=await crypto.subtle.importKey('raw',digest,'AES-GCM',false,['encrypt']);
-    const iv=crypto.getRandomValues(new Uint8Array(12));
-    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(data.token));
-    const token_ciphertext=JSON.stringify({iv:Array.from(iv),data:Array.from(new Uint8Array(encrypted))});
     const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-    const {error}=await supabaseAdmin.from('seller_meta_settings').upsert({user_id:context.userId,scope_key:data.product_id??'account',pixel_id:data.pixel_id,token_ciphertext,updated_at:new Date().toISOString()},{onConflict:'user_id,scope_key'});
+    let token_ciphertext:string;
+    if(data.token){
+      if(data.token.length<20)throw new Error('Token inválido');
+      const raw=process.env['SELLER_META_TOKEN_ENCRYPTION_KEY'];
+      if(!raw) throw new Error('Armazenamento seguro indisponível');
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+      const key=await crypto.subtle.importKey('raw',digest,'AES-GCM',false,['encrypt']);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(data.token));
+      token_ciphertext=JSON.stringify({iv:Array.from(iv),data:Array.from(new Uint8Array(encrypted))});
+    }else{
+      const {data:existing}=await supabaseAdmin.from('seller_meta_settings').select('token_ciphertext,pixel_id').eq('user_id',context.userId).eq('scope_key',data.product_id??'account').maybeSingle();
+      const {data:account}=!existing&&data.product_id?await supabaseAdmin.from('seller_meta_settings').select('token_ciphertext,pixel_id').eq('user_id',context.userId).eq('scope_key','account').maybeSingle():{data:null};
+      const row=existing??account;
+      if(!row||row.pixel_id!==data.pixel_id)throw new Error('Introduza um token para este Pixel');
+      token_ciphertext=row.token_ciphertext;
+    }
+    const {error}=await supabaseAdmin.from('seller_meta_settings').upsert({user_id:context.userId,scope_key:data.product_id??'account',pixel_id:data.pixel_id,token_ciphertext,eligible_for_ads:!!data.product_id&&data.eligible_for_ads,updated_at:new Date().toISOString()},{onConflict:'user_id,scope_key'});
     if(error) throw new Error('Não foi possível guardar a configuração Meta');
     return {ok:true};
   });
@@ -105,5 +120,15 @@ export const removeSellerMetaSettings = createServerFn({method:'POST'})
     const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
     const {error}=await supabaseAdmin.from('seller_meta_settings').delete().eq('user_id',context.userId).eq('scope_key',data.product_id??'account');
     if(error) throw new Error('Não foi possível remover a configuração Meta');
+    return {ok:true};
+  });
+export const revokeMetaPurchaseConsent = createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>z.object({event_id:z.string().uuid()}).parse(v))
+  .handler(async({context,data})=>{
+    const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+    const {data:event}=await supabaseAdmin.from('meta_conversion_events').select('consent_id').eq('id',data.event_id).eq('user_id',context.userId).maybeSingle();
+    if(!event)throw new Error('Evento não encontrado');
+    const {error}=await supabaseAdmin.from('meta_checkout_consents').update({accepted:false,revoked_at:new Date().toISOString(),updated_at:new Date().toISOString(),fbp:null,fbc:null}).eq('id',event.consent_id).eq('user_id',context.userId);
+    if(error)throw new Error('Não foi possível retirar o consentimento');
     return {ok:true};
   });

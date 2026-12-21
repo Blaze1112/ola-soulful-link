@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PageHeader } from "@/components/dashboard/page-header";
 import { pageHead } from "@/lib/page-head";
 import { PUBLIC_BASE_URL } from "@/lib/public-url";
 import { createFileRoute } from "@tanstack/react-router";
@@ -110,10 +111,7 @@ function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="px-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
-        <p className="text-sm text-muted-foreground">Gerir integrações, notificações e preferências.</p>
-      </div>
+      <PageHeader title="Configurações" description="Gerir integrações, notificações e preferências." />
 
       <SellerMetaSettings />
       {/* Gateway */}
@@ -249,7 +247,7 @@ function SettingsPage() {
             </Button>
 
             <Button
-              className="w-full rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white"
+              className="w-full rounded-xl bg-primary text-white"
               disabled={saving}
               onClick={saveNotifPrefs}
             >

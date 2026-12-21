@@ -38,7 +38,7 @@ function Page() {
       <Card className="p-5 bg-white/5 border-white/10 rounded-2xl space-y-3">
         <div><Label>Telefone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+258..." /></div>
         <div><Label>Mensagem</Label><Textarea rows={3} maxLength={480} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /><p className="mt-1 text-xs text-muted-foreground text-right">{form.message.length}/480</p></div>
-        <Button className="w-full rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white" disabled={sendM.isPending || !form.phone || !form.message} onClick={() => sendM.mutate()}>
+        <Button className="w-full rounded-xl bg-primary text-white" disabled={sendM.isPending || !form.phone || !form.message} onClick={() => sendM.mutate()}>
           <Send className="h-4 w-4 mr-2" /> Enviar SMS
         </Button>
       </Card>

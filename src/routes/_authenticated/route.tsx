@@ -1,122 +1,78 @@
-import { createFileRoute, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Outlet, redirect, Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  LayoutDashboard, Package, Receipt, Wallet, LogOut, Menu, X,
-  PlusCircle, BarChart3, Plug, Settings as SettingsIcon,
-  Users, Link2, MessageSquare, RotateCcw, User, Shield, Bell, Mail, Activity,
-} from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Plus, Search, Settings, User, Wallet, X } from "lucide-react";
 import { NotificationBell } from "@/components/notification-bell";
 import { FloatingSaleNotification } from "@/components/floating-sale-notification";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { WorkspaceCurrencyProvider, WorkspaceCurrencySelector } from "@/components/workspace-currency";
-
-
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { WorkspaceCurrencyProvider, WorkspaceCurrencySelector, useWorkspaceFinance } from "@/components/workspace-currency";
+import { CommandMenu } from "@/components/command-menu";
+import { workspaceNavigation } from "@/lib/workspace-navigation";
 import { useEffect, useState } from "react";
-import { useServerFn } from '@tanstack/react-start';
-import { sendAccountWelcome } from '@/lib/account-email.functions';
+import { useServerFn } from "@tanstack/react-start";
+import { sendAccountWelcome } from "@/lib/account-email.functions";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, context }) => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) {
-      throw redirect({ to: "/auth" });
-    }
-    // Enforce profile completion
+    if (!data.user) throw redirect({ to: "/auth" });
+    let workspaceName = "Redox Pay";
+    // Existing profile-completion gate is preserved.
     if (location.pathname !== "/dashboard/complete-profile") {
-      const { data: p } = await supabase
-        .from("profiles")
-        .select("full_name,whatsapp,birth_date,province,neighborhood")
-        .eq("id", data.user.id)
-        .maybeSingle();
+      const { data: p } = await supabase.from("profiles").select("full_name,business_name,whatsapp,birth_date,province,neighborhood").eq("id", data.user.id).maybeSingle();
       const missing = !p || !p.full_name || !p.whatsapp || !p.birth_date || !p.province || !p.neighborhood;
-      if (missing) {
-        throw redirect({ to: "/dashboard/complete-profile" });
-      }
+      if (missing) throw redirect({ to: "/dashboard/complete-profile" });
+      workspaceName = p.business_name || p.full_name || workspaceName;
     }
-    return {};
+    const userId = data.user.id;
+    const isAdmin = await context.queryClient.ensureQueryData({ queryKey: ["workspace-admin", userId], staleTime: 60000, queryFn: async () => {
+      const { data: roles, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+      return !error && !!roles?.some(row => row.role === "admin");
+    } });
+    return { isAdmin, workspaceName };
   },
   component: AuthedShell,
 });
 
-const navItems = [
-  { to: "/dashboard", label: "Visão geral", icon: LayoutDashboard, exact: true },
-  { to: "/dashboard/operation", label: "Operação", icon: Activity, exact: false },
-  { to: "/dashboard/transactions", label: "Transações", icon: Receipt, exact: false },
-  { to: "/dashboard/new-transaction", label: "Nova transacção", icon: PlusCircle, exact: false },
-  { to: "/dashboard/customers", label: "Clientes", icon: Users, exact: false },
-  { to: "/dashboard/products", label: "Produtos", icon: Package, exact: false },
-  { to: "/dashboard/payment-links", label: "Links de pagamento", icon: Link2, exact: false },
-
-  { to: "/dashboard/notifications", label: "Notificações", icon: Bell, exact: false },
-  { to: "/dashboard/subscriptions", label: "Recorrência", icon: RotateCcw, exact: false },
-  { to: "/dashboard/sms", label: "SMS", icon: MessageSquare, exact: false },
-  { to: "/dashboard/withdrawals", label: "Saques", icon: Wallet, exact: false },
-  { to: "/dashboard/reports", label: "Relatórios", icon: BarChart3, exact: false },
-  
-  { to: "/dashboard/integrations", label: "Integrações", icon: Plug, exact: false },
-  { to: "/dashboard/profile", label: "Meu perfil", icon: User, exact: false },
-  { to: "/dashboard/admin", label: "Admin", icon: Shield, exact: false },
-  { to: "/dashboard/email-logs", label: "Emails", icon: Mail, exact: false },
-  { to: "/dashboard/settings", label: "Configurações", icon: SettingsIcon, exact: false },
-] as const;
-
 function AuthedShell() {
   const welcome = useServerFn(sendAccountWelcome);
   useEffect(() => { welcome().catch(() => {}); }, []);
+  return <WorkspaceCurrencyProvider><WorkspaceShell /></WorkspaceCurrencyProvider>;
+}
+function WorkspaceShell() {
+  const { isAdmin, workspaceName } = getRouteApi("/_authenticated").useRouteContext();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const path = useRouterState({ select: (state) => state.location.pathname });
-  const contentWidth = "w-full max-w-7xl lg:max-w-none";
-  const activeItem = navItems.find(item => item.exact ? path === item.to || path === `${item.to}/` : path.startsWith(item.to));
-  const ActiveIcon = activeItem?.icon ?? LayoutDashboard;
-  useEffect(() => {
-    document.body.classList.add("saas-active");
-    return () => document.body.classList.remove("saas-active");
-  }, []);
-
-  async function signOut() {
-    await supabase.auth.signOut();
-    router.navigate({ to: "/auth", replace: true });
+  const [searchOpen, setSearchOpen] = useState(false);
+  const path = useRouterState({ select: state => state.location.pathname });
+  const groups = workspaceNavigation(isAdmin);
+  const items = groups.flatMap(group => [...group.items]);
+  const activeItem = items.find(item => item.to === "/dashboard" ? path === item.to || path === `${item.to}/` : path.startsWith(item.to));
+  const activeLabel = activeItem?.label ?? (path.includes("profile") ? "Meu perfil" : path.includes("settings") ? "Configurações" : "Redox Pay");
+  const initials = workspaceName.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  useEffect(() => { document.body.classList.add("saas-active"); return () => document.body.classList.remove("saas-active"); }, []);
+  async function signOut() { await supabase.auth.signOut(); void router.navigate({ to: "/auth", replace: true }); }
+  function navigation(isCollapsed: boolean, close = () => {}) {
+    return <nav aria-label="Menu principal" className="flex-1 min-h-0 overflow-y-auto py-2">{groups.map(group => <div key={group.label} className="mb-4">
+      {!isCollapsed && <p className="mb-2 mt-3 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">{group.label}</p>}
+      <div className="space-y-0.5">{group.items.map(item => <Link key={item.to} to={item.to} onClick={close} title={item.label} activeOptions={{ exact: item.to === "/dashboard" }} className="dash-nav-link" activeProps={{ className: "dash-nav-link dash-nav-active" }}><item.icon className="size-4 shrink-0" strokeWidth={1.75} />{!isCollapsed && <span className="truncate">{item.label}</span>}</Link>)}</div>
+    </div>)}</nav>;
   }
-
-  return (
-    <WorkspaceCurrencyProvider><div className={`dash-shell min-h-screen text-foreground ${collapsed ? "dash-collapsed" : ""}`}>
-      <aside className="dash-sidebar hidden lg:flex">
-        <Link to="/dashboard" className="dash-brand"><span className="dash-brand-symbol">R</span>{!collapsed && <span>REDOX<span className="text-primary-glow"> PAY</span></span>}</Link>
-        {!collapsed && <p className="px-4 pt-7 pb-3 text-[10px] text-muted-foreground">ESPAÇO DE TRABALHO</p>}
-        <nav aria-label="Menu principal" className="flex-1 min-h-0 overflow-y-auto space-y-1 py-3">{navItems.map(it => <Link key={it.to} to={it.to} title={it.label} activeOptions={{ exact: it.exact }} className="dash-nav-link" activeProps={{ className: "dash-nav-link dash-nav-active" }}><it.icon className="size-4 shrink-0" strokeWidth={1.65} />{!collapsed && <span className="truncate">{it.label}</span>}</Link>)}</nav>
-        <div className="border-t border-border pt-3 space-y-1"><Button variant="ghost" onClick={() => setCollapsed(v => !v)} title={collapsed ? "Expandir menu" : "Recolher menu"} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} className="dash-nav-link w-full justify-start"><Menu className="size-4 shrink-0" />{!collapsed && "Recolher menu"}</Button><Button variant="ghost" onClick={signOut} title="Sair" className="dash-nav-link w-full justify-start"><LogOut className="size-4 shrink-0" />{!collapsed && "Sair"}</Button></div>
-      </aside>
-      <div className="dash-workspace relative z-10 min-h-screen">
-        <header className="dash-topbar sticky top-0 z-40 border-b border-border">
-          <div className={`${contentWidth} mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 sm:px-8 lg:px-8 h-14`}>
-            <div className="flex items-center gap-3 min-w-0">
-              <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger asChild><Button variant="outline" size="icon" aria-label="Abrir menu" className="lg:hidden rounded-md size-8 shrink-0 bg-secondary border-border text-foreground"><Menu className="size-4" /></Button></SheetTrigger>
-                <SheetContent side="left" className="saas-mobile-menu w-72 p-0 [&>button]:hidden"><SheetTitle className="sr-only">Menu Redox Pay</SheetTitle><DrawerContent close={() => setOpen(false)} onSignOut={signOut} /></SheetContent>
-              </Sheet>
-              <Link to="/dashboard" className="font-semibold text-xs flex items-center gap-1 lg:hidden">REDOX <span className="text-primary-glow">PAY</span></Link>
-              <span className="hidden lg:flex text-xs text-muted-foreground items-center gap-2 min-w-0"><ActiveIcon className="size-3.5 shrink-0" /><span className="truncate">{activeItem?.label ?? "Redox Pay"}</span></span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0"><WorkspaceCurrencySelector /><ThemeToggle minimal /><NotificationBell /></div>
-          </div>
-        </header>
-        <main className={`saas-content ${contentWidth} mx-auto min-w-0 px-5 sm:px-8 lg:px-8 py-7 lg:py-9 pb-16`}><Outlet /></main>
-        <FloatingSaleNotification />
-      </div>
-    </div></WorkspaceCurrencyProvider>
-  );
-}
-
-function DrawerContent({ close, onSignOut }: { close: () => void; onSignOut: () => void }) {
-  return <div className="flex flex-col h-full bg-background text-foreground">
-    <div className="flex items-center justify-between px-5 py-5 border-b border-border"><Link to="/dashboard" onClick={close} className="dash-brand"><span className="dash-brand-symbol">R</span><span>REDOX<span className="text-primary-glow"> PAY</span></span></Link><Button size="icon" variant="ghost" aria-label="Fechar menu" onClick={close}><X className="size-4" /></Button></div>
-    <p className="px-6 pt-5 pb-2 text-[10px] text-muted-foreground">ESPAÇO DE TRABALHO</p>
-    <nav aria-label="Menu principal" className="px-3 flex-1 min-h-0 overflow-y-auto space-y-1 py-2">{navItems.map(it => <Link key={it.to} to={it.to} onClick={close} activeOptions={{ exact:it.exact }} className="dash-nav-link" activeProps={{ className:"dash-nav-link dash-nav-active" }}><it.icon className="size-4 shrink-0" strokeWidth={1.65} /><span className="truncate">{it.label}</span></Link>)}</nav>
-    <div className="border-t border-border p-4 flex items-center justify-between"><ThemeToggle minimal /><Button variant="ghost" onClick={() => { onSignOut(); close(); }}><LogOut className="size-4" />Sair</Button></div>
+  function workspaceMenu() { return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Menu do espaço de trabalho" className="mt-5 mb-3 w-full justify-between border border-border bg-card px-2"><span className="flex min-w-0 items-center gap-2"><span className="dash-avatar size-6 shrink-0">{initials}</span><span className="truncate text-xs">{workspaceName}</span></span><ChevronDown className="size-3.5 shrink-0" /></Button></DropdownMenuTrigger><DropdownMenuContent align="start" className="w-56"><DropdownMenuItem asChild><Link to="/dashboard/profile"><User className="size-4" />Meu perfil</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/dashboard/settings"><Settings className="size-4" />Configurações</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onClick={signOut}><LogOut className="size-4" />Sair</DropdownMenuItem></DropdownMenuContent></DropdownMenu>; }
+  function searchButton(isCollapsed: boolean) { return <Button variant="ghost" aria-label="Pesquisar" onClick={() => setSearchOpen(true)} title="Pesquisar" className={`w-full border border-border bg-secondary/40 ${isCollapsed ? "px-0" : "justify-start"}`}><Search className="size-4 shrink-0" />{!isCollapsed && <><span className="flex-1 text-left text-xs text-muted-foreground">Pesquisar…</span><kbd className="rounded border border-border px-1 text-xs text-muted-foreground">⌘K</kbd></>}</Button>; }
+  return <div className={`dash-shell min-h-screen text-foreground ${collapsed ? "dash-collapsed" : ""}`}>
+    <aside className="dash-sidebar hidden lg:flex"><Link to="/dashboard" className="dash-brand"><span className="dash-brand-symbol">R</span>{!collapsed && <span>Redox Pay</span>}</Link>{!collapsed && workspaceMenu()}<div className={collapsed ? "mt-5 mb-3" : "mb-1"}>{searchButton(collapsed)}</div>{navigation(collapsed)}<div className="border-t border-border pt-3">{!collapsed && <SidebarBalance />}<Button variant="ghost" aria-label={collapsed ? "Expandir menu" : "Recolher menu"} title={collapsed ? "Expandir menu" : "Recolher menu"} onClick={() => setCollapsed(value => !value)} className="dash-nav-link mt-2 w-full justify-start">{collapsed ? <ChevronRight className="size-4" /> : <><ChevronLeft className="size-4" />Recolher menu</>}</Button></div></aside>
+    <div className="dash-workspace min-h-screen min-w-0"><header className="dash-topbar sticky top-0 z-40 border-b border-border"><div className="mx-auto grid h-14 max-w-[1280px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 sm:px-6 lg:px-10"><div className="flex min-w-0 items-center gap-3"><Sheet open={open} onOpenChange={setOpen}><SheetTrigger asChild><Button variant="outline" size="icon" aria-label="Abrir menu" className="size-8 shrink-0 lg:hidden"><Menu className="size-4" /></Button></SheetTrigger><SheetContent side="left" className="saas-mobile-menu flex w-72 flex-col p-4 [&>button]:hidden"><SheetTitle className="sr-only">Menu Redox Pay</SheetTitle><div className="flex items-center justify-between"><Link to="/dashboard" onClick={() => setOpen(false)} className="dash-brand"><span className="dash-brand-symbol">R</span>Redox Pay</Link><Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={() => setOpen(false)}><X className="size-4" /></Button></div>{workspaceMenu()}{searchButton(false)}{navigation(false, () => setOpen(false))}<SidebarBalance /></SheetContent></Sheet><span className="hidden text-xs text-muted-foreground sm:block">Redox Pay</span><span className="hidden text-muted-foreground/40 sm:block">/</span><span className="truncate text-[13px] font-medium">{activeLabel}</span></div><div className="flex shrink-0 items-center gap-2"><WorkspaceCurrencySelector /><NotificationBell /><ThemeToggle minimal /><Button asChild size="sm" className="hidden sm:inline-flex"><Link to="/dashboard/new-transaction"><Plus className="size-3.5" />Nova cobrança</Link></Button></div></div></header>
+      <main className="saas-content mx-auto w-full max-w-[1280px] min-w-0 px-5 py-8 sm:px-6 lg:px-10"><Outlet /></main><FloatingSaleNotification />
+    </div><CommandMenu open={searchOpen} onOpenChange={setSearchOpen} items={items} />
   </div>;
+}
+function SidebarBalance() {
+  const { data: finance } = useWorkspaceFinance();
+  const balance = finance?.profile?.balance_mzn;
+  return <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Saldo disponível · MT</p><p className="num my-2 text-base font-semibold">{balance == null ? "—" : new Intl.NumberFormat("pt-MZ", { minimumFractionDigits: 2 }).format(Number(balance))}</p><Button asChild variant="secondary" size="sm" className="w-full"><Link to="/dashboard/withdrawals"><Wallet className="size-3.5" />Levantar</Link></Button></div>;
 }

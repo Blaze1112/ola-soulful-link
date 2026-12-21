@@ -1,3 +1,5 @@
+import { useMetaConsent } from "@/hooks/use-meta-consent";
+import { CheckoutMetaConsent } from "@/components/checkout-meta-consent";
 import { useCheckoutLanguage } from "@/hooks/use-checkout-language";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,7 +16,7 @@ import { BuyTogether } from "@/components/buy-together";
 import { resolveCheckoutStyle } from "@/lib/checkout-style";
 import { checkoutLanguageConfig } from "@/lib/checkout-language";
 
-type Product = { id: string; slug?: string; name: string; description?: string | null; price_mzn: number; price_amount?: number | null; currency?: string; checkout_provider?: string; cover_url?: string | null; config?: { checkout?: { language?: string; style?: string }; personalizacao?: unknown }; visitor_country?: string | null; order_bumps?: Array<{ id: string; name: string; description?: string | null; cover_url: string | null; price_amount: number }> };
+type Product = { id: string; meta_pixel_id?: string | null; slug?: string; name: string; description?: string | null; price_mzn: number; price_amount?: number | null; currency?: string; checkout_provider?: string; cover_url?: string | null; config?: { checkout?: { language?: string; style?: string }; personalizacao?: unknown }; visitor_country?: string | null; order_bumps?: Array<{ id: string; name: string; description?: string | null; cover_url: string | null; price_amount: number }> };
 
 async function openPaystack(accessCode: string, onSuccess: () => void, onCancel: () => void, errorMessage: string) {
   const host = window as unknown as { PaystackPop?: new () => { resumeTransaction: (code: string, options: { onSuccess: () => void; onCancel: () => void; onError: () => void }) => void } };
@@ -34,6 +36,7 @@ async function openPaystack(accessCode: string, onSuccess: () => void, onCancel:
 export function InternationalCheckout({ product }: { product: Product }) {
   const { language, copy: t } = useCheckoutLanguage(checkoutLanguageConfig(product.config?.checkout, product.currency), product.visitor_country);
   const initialize = useServerFn(initializeInternationalCheckout);
+  const meta = useMetaConsent(product.id, product.meta_pixel_id);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -55,7 +58,9 @@ export function InternationalCheckout({ product }: { product: Product }) {
     setBusy(true); setError("");
     try {
       const tracking = await operation.internationalAttempt();
-      const result = await initialize({ data: { product_id: product.id, name, email, phone: phone || undefined, ...(bumpIds.length ? { order_bump_ids: bumpIds } : {}), ...tracking } });
+      const metaFields = await meta.forPayment();
+      meta.track("InitiateCheckout", { value: total, currency: product.currency ?? "ZAR" });
+      const result = await initialize({ data: { ...metaFields, product_id: product.id, name, email, phone: phone || undefined, ...(bumpIds.length ? { order_bump_ids: bumpIds } : {}), ...tracking } });
       sessionStorage.setItem(`rdx-paystack:${result.reference}`, result.capability);
       setResume(result);
       await openPaystack(result.access_code, () => { window.location.assign(`/international-return?reference=${encodeURIComponent(result.reference)}`); }, () => { setBusy(false); setError(t.interrupted); }, t.startError);
@@ -81,6 +86,7 @@ export function InternationalCheckout({ product }: { product: Product }) {
       <div className="flex justify-between gap-4 border-t border-border pt-5 text-xl font-bold"><span>{language === "en" ? "Total" : t.total}</span><span>{offerPrice}</span></div>
       {stripe && <p role="status" className="text-sm text-muted-foreground">{t.stripe}</p>}
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+      <CheckoutMetaConsent meta={meta} language={language} />
       <Button type="submit" disabled={busy || stripe} className="offer-submit pay-pulse w-full h-auto py-4 font-bold whitespace-normal gap-2">{busy ? <Loader2 className="size-5 animate-spin" /> : <CreditCard className="size-5" />}{busy ? t.processing : `${t.pay.toUpperCase()} ${offerPrice}`}</Button>
       {busy && <p role="status" className="text-center text-sm">{t.processing}</p>}
       {resume && !busy && <Button type="button" variant="outline" className="w-full whitespace-normal h-auto py-3" onClick={() => window.location.assign(resume.authorization_url)}>{t.continue}<ArrowRight className="size-4" /></Button>}
@@ -111,7 +117,8 @@ export function InternationalCheckout({ product }: { product: Product }) {
         <div className="flex items-center gap-3 text-muted-foreground py-4 border-y border-border"><ShieldCheck className="size-6 text-success shrink-0" /><p className="text-sm">{t.cardSafety} {stripe ? "Stripe" : "Paystack"}.</p></div>
         {stripe && <p role="status" className="text-sm text-muted-foreground">{t.stripe}</p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-        <Button type="submit" disabled={busy || stripe} className="pay-pulse w-full h-auto min-h-16 py-4 text-lg font-bold rounded-lg whitespace-normal gap-2">{busy ? <Loader2 className="size-5 animate-spin shrink-0" /> : <Lock className="size-5 shrink-0" />}{busy ? t.processing : `${t.finish} · ${price}`}</Button>
+        <CheckoutMetaConsent meta={meta} language={language} />
+      <Button type="submit" disabled={busy || stripe} className="pay-pulse w-full h-auto min-h-16 py-4 text-lg font-bold rounded-lg whitespace-normal gap-2">{busy ? <Loader2 className="size-5 animate-spin shrink-0" /> : <Lock className="size-5 shrink-0" />}{busy ? t.processing : `${t.finish} · ${price}`}</Button>
         {resume && !busy && <Button type="button" variant="outline" className="w-full" onClick={() => window.location.assign(resume.authorization_url)}>{t.continue}<ArrowRight className="size-4" /></Button>}
         <p className="text-center text-sm text-muted-foreground">{t.charge} {product.currency} · {t.exchange}</p>
       </form>

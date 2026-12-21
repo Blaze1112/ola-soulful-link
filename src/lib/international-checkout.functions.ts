@@ -1,3 +1,4 @@
+import { metaConsentFields } from "./meta-conversions";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getRequest } from "@tanstack/react-start/server";
@@ -5,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { internationalAmounts, verifiedInternationalState } from "./checkout-currency";
 
 export const initializeInternationalCheckout = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ product_id: z.string().uuid(), name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(160), phone: z.string().trim().max(15).regex(/^[+\d ()-]*$/).optional(), operation_session_id: z.string().uuid().optional(), operation_token: z.string().regex(/^[a-f0-9]{64}$/).optional(), order_bump_ids: z.array(z.string().uuid()).max(10).optional() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ ...metaConsentFields, product_id: z.string().uuid(), name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(160), phone: z.string().trim().max(15).regex(/^[+\d ()-]*$/).optional(), operation_session_id: z.string().uuid().optional(), operation_token: z.string().regex(/^[a-f0-9]{64}$/).optional(), order_bump_ids: z.array(z.string().uuid()).max(10).optional() }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { paystackRequest, capabilityHash } = await import("./paystack.server");
@@ -30,8 +31,10 @@ export const initializeInternationalCheckout = createServerFn({ method: "POST" }
       const { data: session } = await supabaseAdmin.from("checkout_sessions").select("id").eq("id", data.operation_session_id).eq("user_id", product.user_id).eq("product_id", product.id).eq("token_hash", await capabilityHash(data.operation_token)).maybeSingle();
       checkoutSessionId = session?.id ?? null;
     }
-    const { error: insertError } = await supabaseAdmin.from("international_payments").insert({ user_id: product.user_id, product_id: product.id, reference, capability_hash: await capabilityHash(capability), currency: "ZAR", amount_minor: amounts.amount_minor, fee_minor: amounts.fee_minor, customer_name: data.name, customer_email: data.email, customer_phone: data.phone || null, checkout_session_id: checkoutSessionId });
+    const { data: insertedPayment, error: insertError } = await supabaseAdmin.from("international_payments").insert({ user_id: product.user_id, product_id: product.id, reference, capability_hash: await capabilityHash(capability), currency: "ZAR", amount_minor: amounts.amount_minor, fee_minor: amounts.fee_minor, customer_name: data.name, customer_email: data.email, customer_phone: data.phone || null, checkout_session_id: checkoutSessionId }).select("id").single();
     if (insertError) throw new Error(insertError.message);
+    const { bindMetaConsent } = await import('./meta-conversions.server');
+    if (insertedPayment) await bindMetaConsent(supabaseAdmin, product.user_id, product.id, 'international', insertedPayment.id, data);
     const origin = new URL(getRequest().url).origin;
     let initialized;
     try {
@@ -61,7 +64,7 @@ export const checkInternationalCheckout = createServerFn({ method: "POST" })
       const { error: updateError } = await supabaseAdmin.from("international_payments").update({ status, ...(status === "paid" ? { paid_at: new Date().toISOString() } : {}) }).eq("reference", payment.reference).not("status", "in", "(paid,test_paid)");
       if (updateError) throw new Error(updateError.message);
     }
-    if (status !== "paid") return { status, delivery_url: null };
+    if (status !== "paid") return { status, delivery_url: null, meta: null };
     try {
       const { notifyInternationalSale } = await import('./international-sale.server');
       await notifyInternationalSale(supabaseAdmin, payment.reference);
@@ -76,7 +79,9 @@ export const checkInternationalCheckout = createServerFn({ method: "POST" })
       const { data: signed } = await supabaseAdmin.storage.from("product-digital").createSignedUrl(product.digital_file_path, 3600, { download: true });
       delivery = signed?.signedUrl ?? delivery;
     }
-    return { status, delivery_url: delivery };
+    const { verifiedInternationalMetaBrowser } = await import('./meta-conversions.server');
+    const meta = await verifiedInternationalMetaBrowser(supabaseAdmin, payment.reference).catch(() => null);
+    return { status, delivery_url: delivery, meta };
   });
 
 export const listInternationalPayments = createServerFn({ method: "GET" })

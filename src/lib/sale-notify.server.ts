@@ -130,6 +130,11 @@ export async function notifyNewSale(supabaseAdmin: any, txId: string) {
     await forwardMerchantWebhook(supabaseAdmin, txId);
   } catch { console.error("[merchant-webhook] delivery failed"); }
 
+  try {
+    const { sendMetaPurchase } = await import('./meta-conversions.server');
+    await sendMetaPurchase(supabaseAdmin, 'national', tx.id);
+  } catch { console.error('[meta] sale signal failed'); }
+
   // Buyer delivery is independent from the seller's notification preferences.
   try {
     const { sendPurchaseEmails } = await import('./purchase-email.server');

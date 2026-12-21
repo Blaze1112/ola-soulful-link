@@ -28,5 +28,7 @@ const groups = [
     { to: "/dashboard/integration-logs", label: "Logs de integração", icon: FileClock },
   ] },
 ] as const;
-export function workspaceNavigation(isAdmin: boolean) { return groups.filter(group => group.label !== "Admin" || isAdmin); }
-export type WorkspaceNavItem = ReturnType<typeof workspaceNavigation>[number]["items"][number];
+export type WorkspaceNavItem = typeof groups[number]["items"][number];
+export function workspaceNavigation(isAdmin: boolean): { label: string; items: readonly WorkspaceNavItem[] }[] {
+  return groups.filter(group => group.label !== "Admin" || isAdmin).map(group => ({ label: group.label, items: group.items }));
+}

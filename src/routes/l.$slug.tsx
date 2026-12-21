@@ -45,10 +45,6 @@ function LinkCheckout() {
       ["utm_source","utm_campaign","utm_medium","utm_content","utm_term","src","sck"].forEach((k) => {
         const v = sp.get(k); if (v) t[k] = v;
       });
-      const cookie = document.cookie || "";
-      const fbp = cookie.match(/_fbp=([^;]+)/)?.[1]; if (fbp) t.fbp = fbp;
-      const fbc = cookie.match(/_fbc=([^;]+)/)?.[1] || (sp.get("fbclid") ? `fb.1.${Date.now()}.${sp.get("fbclid")}` : null);
-      if (fbc) t.fbc = fbc;
       try {
         const ref = document.referrer;
         if (ref && !ref.includes(window.location.host)) {

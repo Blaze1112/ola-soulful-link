@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as InternationalReturnRouteImport } from './routes/international-return'
 import { Route as ObrigadoRouteImport } from './routes/obrigado'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TxunaEmolaRouteImport } from './routes/txuna-emola'
 import { Route as TxunaMpesaRouteImport } from './routes/txuna-mpesa'
@@ -83,6 +84,11 @@ const InternationalReturnRoute = InternationalReturnRouteImport.update({
 const ObrigadoRoute = ObrigadoRouteImport.update({
   id: '/obrigado',
   path: '/obrigado',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/international-return': typeof InternationalReturnRoute
   '/obrigado': typeof ObrigadoRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/txuna-emola': typeof TxunaEmolaRoute
   '/txuna-mpesa': typeof TxunaMpesaRoute
@@ -403,6 +410,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/international-return': typeof InternationalReturnRoute
   '/obrigado': typeof ObrigadoRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/txuna-emola': typeof TxunaEmolaRoute
   '/txuna-mpesa': typeof TxunaMpesaRoute
@@ -457,6 +465,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/international-return': typeof InternationalReturnRoute
   '/obrigado': typeof ObrigadoRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/txuna-emola': typeof TxunaEmolaRoute
   '/txuna-mpesa': typeof TxunaMpesaRoute
@@ -511,6 +520,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/international-return'
     | '/obrigado'
+    | '/privacidade'
     | '/reset-password'
     | '/txuna-emola'
     | '/txuna-mpesa'
@@ -563,6 +573,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/international-return'
     | '/obrigado'
+    | '/privacidade'
     | '/reset-password'
     | '/txuna-emola'
     | '/txuna-mpesa'
@@ -616,6 +627,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/international-return'
     | '/obrigado'
+    | '/privacidade'
     | '/reset-password'
     | '/txuna-emola'
     | '/txuna-mpesa'
@@ -670,6 +682,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   InternationalReturnRoute: typeof InternationalReturnRoute
   ObrigadoRoute: typeof ObrigadoRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TxunaEmolaRoute: typeof TxunaEmolaRoute
   TxunaMpesaRoute: typeof TxunaMpesaRoute
@@ -730,6 +743,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado'
       fullPath: '/obrigado'
       preLoaderRoute: typeof ObrigadoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1155,6 +1175,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   InternationalReturnRoute: InternationalReturnRoute,
   ObrigadoRoute: ObrigadoRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TxunaEmolaRoute: TxunaEmolaRoute,
   TxunaMpesaRoute: TxunaMpesaRoute,

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PageHeader } from "@/components/dashboard/page-header";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -141,35 +142,7 @@ function IntegrationsPage() {
 
   return (
     <div className="space-y-5 pb-24 max-w-5xl mx-auto">
-      {/* HERO HUD */}
-      <div className="relative overflow-hidden rounded-3xl saas-surface  p-6 md:p-8">
-        
-        
-        
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-glow to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
-        <div className="relative flex items-start gap-4">
-          <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-[0_8px_30px_-8px_var(--primary-glow)] shrink-0">
-            <Plug className="h-7 w-7 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-muted-foreground font-mono">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-glow" /> LINK LAYER · v2.0
-            </div>
-            <h1 className="mt-1.5 text-2xl md:text-3xl font-semibold tracking-tight ">Integrações</h1>
-            <p className="text-sm text-muted-foreground">Conecte notificações, rastreamento e SMS às suas vendas</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="saas-chip"><CheckCircle2 className="h-3 w-3 text-emerald-500" /> {totalActive}/{total} ativas</span>
-              <span className="saas-chip">
-                {pushOn ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_currentColor]" /> : <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />}
-                PUSH {pushOn ? "ONLINE" : "OFFLINE"}
-              </span>
-              <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest">// sync: agora</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <PageHeader title="Integrações" description="Conecte notificações, rastreamento e SMS às suas vendas." actions={<><span className="saas-chip">{totalActive}/{total} ativas</span><span className="saas-chip">Push {pushOn ? "ativo" : "inativo"}</span></>} />
 
       {/* Grupo: Notificações */}
       <SectionTitle icon={<Bell className="h-4 w-4" />} title="Notificações" desc="Alertas em tempo real para si" />
@@ -177,14 +150,14 @@ function IntegrationsPage() {
       {/* 1) Push Web App */}
       <Card className="saas-surface  rounded-2xl p-5 space-y-3">
         <div className="flex items-start gap-3">
-          <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-[0_0_20px_-4px_var(--primary-glow)]">
+          <div className="h-11 w-11 rounded-xl bg-primary flex items-center justify-center shadow-sm">
             <Bell className="h-5 w-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-semibold tracking-tight">Notificações Push (Web App)</h3>
               <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${pushOn ? "text-emerald-500 bg-emerald-500/10" : "text-muted-foreground bg-muted/60"}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${pushOn ? "bg-emerald-500 shadow-[0_0_8px_currentColor]" : "bg-muted-foreground/50"}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${pushOn ? "bg-emerald-500 shadow-sm" : "bg-muted-foreground/50"}`} />
                 {pushOn ? "ONLINE" : "OFFLINE"}
               </span>
             </div>
@@ -201,7 +174,7 @@ function IntegrationsPage() {
       {/* 2) Personalizar push */}
       <Card className="saas-surface  rounded-2xl p-5 space-y-4">
         <div className="flex items-start gap-3">
-          <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-[0_0_20px_-4px_var(--primary-glow)]">
+          <div className="h-11 w-11 rounded-xl bg-primary flex items-center justify-center shadow-sm">
             <Sparkles className="h-5 w-5 text-white" />
           </div>
           <div>
@@ -425,7 +398,7 @@ function IntegrationsPage() {
       {/* Sticky save bar */}
       <div className="sticky bottom-0 left-0 right-0 pt-3 pb-1 bg-gradient-to-t from-background via-background/95 to-transparent">
         <Button
-          className="w-full h-12 rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white font-semibold shadow-[0_8px_30px_-8px_var(--primary-glow)] hover:brightness-110"
+          className="w-full h-12 rounded-xl bg-primary text-white font-semibold shadow-sm hover:brightness-110"
           disabled={saveM.isPending}
           onClick={() => saveM.mutate()}
         >
@@ -461,7 +434,7 @@ function IntegrationCard({
 }) {
   const bgClass = iconBg.startsWith("bg-") ? iconBg : `bg-gradient-to-br ${iconBg}`;
   return (
-    <Card className={`saas-surface  rounded-2xl p-5 space-y-3 transition-all ${enabled ? "ring-1 ring-primary/30 shadow-[0_0_30px_-12px_var(--primary-glow)]" : ""}`}>
+    <Card className={`saas-surface  rounded-2xl p-5 space-y-3 transition-all ${enabled ? "ring-1 ring-primary/30 shadow-sm" : ""}`}>
       <div className="flex items-start gap-3">
         <div className={`h-11 w-11 rounded-xl ${bgClass} flex items-center justify-center shrink-0 shadow-md`}>
           {icon}
@@ -470,7 +443,7 @@ function IntegrationCard({
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold tracking-tight">{title}</h3>
             <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full ${enabled ? "text-emerald-500 bg-emerald-500/10" : "text-muted-foreground bg-muted/60"}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${enabled ? "bg-emerald-500 shadow-[0_0_8px_currentColor]" : "bg-muted-foreground/50"}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${enabled ? "bg-emerald-500 shadow-sm" : "bg-muted-foreground/50"}`} />
               {enabled ? "ONLINE" : "OFFLINE"}
             </span>
           </div>

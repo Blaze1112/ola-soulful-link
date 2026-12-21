@@ -113,6 +113,20 @@
       "when": 1797553981199,
       "tag": "0015_atomic_legacy_settlement_and_withdrawal_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797855401568,
+      "tag": "0016_consented_meta_purchase_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797855621147,
+      "tag": "0017_meta_consent_choice_evidence",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { metaConsentFields } from "./meta-conversions";
 import { nationalEmailSchema } from "./national-email";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -24,6 +25,7 @@ export const warmGateway = createServerFn({ method: "GET" }).handler(async () =>
 
 
 const checkoutSchema = z.object({
+  ...metaConsentFields,
   product_id: z.string().uuid().optional(),
   amount_mzn: z.number().min(50, "Valor mínimo é 50 MT").max(1_000_000).optional(),
   customer_name: z.string().trim().min(2).max(120),
@@ -100,6 +102,8 @@ export const createCheckout = createServerFn({ method: "POST" })
       metadata: trackingClean && Object.keys(trackingClean).length ? { tracking: trackingClean } : null,
     }).select().single();
     if (tErr) throw new Error(tErr.message);
+    const { bindMetaConsent } = await import('./meta-conversions.server');
+    await bindMetaConsent(supabaseAdmin, product.user_id, product.id, 'national', tx.id, data);
 
     // Inicia cobrança no gateway ativo (PayNow).
     let gatewayPaid = false;

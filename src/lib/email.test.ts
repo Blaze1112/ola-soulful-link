@@ -30,6 +30,7 @@ test('managed notification sends synchronously, preserves idempotency and audits
     for (const outcome of ['sent', 'suppressed', 'failed'] as const) {
       let requestBody: Record<string, unknown> = {}
       globalThis.fetch = async (_url, init) => {
+        if (String(_url).includes("prepare-uploads")) return new Response(null, { status: 204 });
         requestBody = JSON.parse(String(init?.body))
         return outcome === 'sent'
           ? Response.json({ success: true })

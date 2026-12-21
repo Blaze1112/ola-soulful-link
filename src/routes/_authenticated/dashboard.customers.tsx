@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/dashboard/page-header";
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -47,19 +48,14 @@ function Page() {
 
   if (currency !== "MZN") {
     const payers = (finance?.payments ?? []).filter(payment => payment.status === "paid");
-    return <section className="space-y-5"><h1 className="text-2xl font-semibold">Clientes · {currency}</h1>{payers.map(payment => <article key={payment.id} className="border-b border-border py-4"><p className="font-semibold">{payment.customer_name || "Comprador internacional"}</p><p className="text-sm text-muted-foreground mt-1">{payment.customer_email || payment.external_ref}</p><p className="text-sm mt-2">{payment.amount.toFixed(2)} {currency} · Confirmado</p></article>)}{!payers.length && <p className="text-sm text-muted-foreground">Nenhum comprador confirmado nesta moeda.</p>}</section>;
+    return <section className="space-y-5"><PageHeader title={`Clientes · ${currency}`} description="Compradores confirmados nesta moeda." />{payers.map(payment => <article key={payment.id} className="border-b border-border py-4"><p className="font-semibold">{payment.customer_name || "Comprador internacional"}</p><p className="text-sm text-muted-foreground mt-1">{payment.customer_email || payment.external_ref}</p><p className="text-sm mt-2">{payment.amount.toFixed(2)} {currency} · Confirmado</p></article>)}{!payers.length && <p className="text-sm text-muted-foreground">Nenhum comprador confirmado nesta moeda.</p>}</section>;
   }
 
   return (
     <div className="space-y-4">
-      <div className="px-1 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Clientes</h1>
-          <p className="text-sm text-muted-foreground">Gerencie os seus pagadores</p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+      <PageHeader title="Clientes" description="Gerencie os seus pagadores." actions={<Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white"><Plus className="h-4 w-4 mr-1" /> Novo</Button>
+            <Button className="rounded-xl bg-primary text-white"><Plus className="h-4 w-4 mr-1" /> Novo</Button>
           </DialogTrigger>
           <DialogContent className="bg-card border-white/10">
             <DialogHeader><DialogTitle>Novo cliente</DialogTitle></DialogHeader>
@@ -68,11 +64,10 @@ function Page() {
               <div><Label>Telefone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+258..." /></div>
               <div><Label>Email (opcional)</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
               <div><Label>Notas</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
-              <Button className="w-full rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white" disabled={createM.isPending || !form.name || !form.phone} onClick={() => createM.mutate()}>Criar</Button>
+              <Button className="w-full rounded-xl bg-primary text-white" disabled={createM.isPending || !form.name || !form.phone} onClick={() => createM.mutate()}>Criar</Button>
             </div>
           </DialogContent>
-        </Dialog>
-      </div>
+        </Dialog>} />
 
       <div className="relative">
         <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />

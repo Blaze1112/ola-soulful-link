@@ -25,7 +25,7 @@ test('verified international purchase emails buyer delivery and seller in origin
     auth: { admin: { getUserById: async () => ({ data: { user: { email: 'seller@example.test' } } }) } },
   } as unknown as SupabaseClient;
   try {
-    globalThis.fetch = async (_input, init) => { sends.push(JSON.parse(String(init?.body))); return Response.json({ success: true }); };
+    globalThis.fetch = async (_input, init) => { if (String(_input).includes('prepare-uploads')) return new Response(null, { status: 204 }); sends.push(JSON.parse(String(init?.body))); return Response.json({ success: true }); };
     await sendPurchaseEmails(client, 'international', 'payment-123');
     assert.equal(sends.length, 2);
     fixtures.international_payments = { status: 'paid', created_at: '2026-06-01T12:00:00Z' };

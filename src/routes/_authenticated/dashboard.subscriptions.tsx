@@ -44,7 +44,7 @@ function Page() {
           <p className="text-sm text-muted-foreground">Cobrança automática periódica</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button className="rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white"><Plus className="h-4 w-4 mr-1" /> Novo</Button></DialogTrigger>
+          <DialogTrigger asChild><Button className="rounded-xl bg-primary text-white"><Plus className="h-4 w-4 mr-1" /> Novo</Button></DialogTrigger>
           <DialogContent className="bg-card border-white/10">
             <DialogHeader><DialogTitle>Nova recorrência</DialogTitle></DialogHeader>
             <div className="space-y-3">
@@ -65,7 +65,7 @@ function Page() {
                   </Select>
                 </div>
               </div>
-              <Button className="w-full rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white" disabled={createM.isPending} onClick={() => createM.mutate()}>Criar</Button>
+              <Button className="w-full rounded-xl bg-primary text-white" disabled={createM.isPending} onClick={() => createM.mutate()}>Criar</Button>
             </div>
           </DialogContent>
         </Dialog>

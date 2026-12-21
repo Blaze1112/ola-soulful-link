@@ -7,6 +7,7 @@ export async function notifyInternationalSale(client: SupabaseClient, reference:
   const { data: payment, error } = await client.from('international_payments').select('*').eq('reference', reference).maybeSingle();
   if (error) throw new Error('Payment notification lookup failed');
   if (!payment || !canEmailPurchase(payment) || Date.parse(payment.created_at) < Date.parse(EMAIL_LAUNCH_DATE)) return;
+  try { const { sendMetaPurchase } = await import('./meta-conversions.server'); await sendMetaPurchase(client as import('@supabase/supabase-js').SupabaseClient<import('@/integrations/supabase/types').Database>, 'international', payment.id); } catch { console.error('[meta] international signal failed'); }
   const { data: product } = await client.from('products').select('name').eq('id', payment.product_id).eq('user_id', payment.user_id).maybeSingle();
   const notice = internationalSaleNotice(payment, product?.name ?? 'Purchase');
   // A unique event index gates concurrent webhook/poll notifications.

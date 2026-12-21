@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { useMetaConsent } from "@/hooks/use-meta-consent";
+import { CheckoutMetaConsent } from "@/components/checkout-meta-consent";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -82,11 +84,13 @@ function TxunaEmolaCheckout() {
   const amount = selectedPlan?.price ?? PLANS[0].price;
   const ready = validNationalEmail(email) && name.trim().length >= 3 && /^8[4567]\d{7}$/.test(phone.replace(/\D/g, "")) && !!product?.id;
 
+  const meta = useMetaConsent(product?.id, product?.meta_pixel_id);
   const m = useMutation({
     mutationFn: async () => {
       const operationTracking = await operation.attempt();
       return checkout({
         data: {
+          ...(await meta.forPayment()),
           product_id: product?.id ?? "",
           amount_mzn: amount,
           customer_name: name.trim(),
@@ -248,6 +252,7 @@ function TxunaEmolaCheckout() {
             <Label htmlFor="payer-phone">Número {method === "mpesa" ? "M-Pesa" : "e-Mola"}</Label>
             <Input id="payer-phone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={method === "mpesa" ? "841234567" : "861234567"} maxLength={9} className="h-12" />
           </div>
+          <CheckoutMetaConsent meta={meta} language="pt" />
           {testResult && <p role="status" className="text-sm font-semibold">{testResult}</p>}
 
           {/* Planos */}

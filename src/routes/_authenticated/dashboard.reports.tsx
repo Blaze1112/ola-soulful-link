@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/dashboard/page-header";
+import { StatCard as SharedStatCard } from "@/components/dashboard/stat-card";
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -34,12 +36,13 @@ const PERIODS = [
 
 type PeriodId = typeof PERIODS[number]["id"];
 
-const MPESA_COLOR = "var(--success)";
-const EMOLA_COLOR = "var(--dash-amber)";
+
+const EMOLA_COLOR = "var(--chart-4)";
 
 function ReportsPage() {
   const { currency } = useWorkspaceCurrency();
   const unit = currencyLabel(currency);
+  const MPESA_COLOR = currency === "MZN" ? "var(--chart-1)" : "var(--chart-2)";
   const { data: finance } = useWorkspaceFinance();
   const txs = (finance?.payments ?? []).map(row => ({ ...row, amount_mzn: row.amount, net_mzn: row.net }));
   const [period, setPeriod] = useState<PeriodId>("30");
@@ -78,17 +81,7 @@ function ReportsPage() {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex items-end justify-between px-1">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.28em] text-muted-foreground flex items-center gap-2 font-mono">
-            <span className="inline-block size-1.5 rounded-full bg-success" /> RELATÓRIOS · {PERIODS.find((p) => p.id === period)?.label}
-          </p>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight mt-1.5">
-            <span className="text-muted-foreground font-mono text-sm mr-2">//</span>Análise
-          </h1>
-        </div>
-      </div>
+      <PageHeader title="Relatórios" description={`Análise financeira · ${unit} · ${PERIODS.find(p => p.id === period)?.label}`} />
 
       {/* Period selector */}
       <Card className="rounded-2xl saas-surface p-2 flex items-center gap-1.5 flex-wrap">
@@ -98,7 +91,7 @@ function ReportsPage() {
             onClick={() => setPeriod(p.id)}
             className={`shrink-0 px-4 h-9 rounded-xl text-xs font-mono uppercase tracking-wider transition-all ${
               period === p.id
-                ? "bg-gradient-to-r from-primary to-primary-glow text-primary-foreground shadow-[0_0_20px_-6px_var(--primary-glow)]"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-foreground/70 hover:bg-white/5 border border-white/5"
             }`}
           >
@@ -152,9 +145,9 @@ function ReportsPage() {
                   <stop offset="100%" stopColor={EMOLA_COLOR} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.15} vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "monospace" }} axisLine={false} tickLine={false} width={50} tickFormatter={(v) => fmt(v)} />
+              <CartesianGrid stroke="var(--border)" strokeOpacity={0.15} vertical={false} />
+              <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "monospace" }} axisLine={false} tickLine={false} width={50} tickFormatter={(v) => fmt(v)} />
               <Tooltip content={<HudTooltip suffix={unit} />} />
               <Area type="monotone" dataKey="mpesa" stroke={MPESA_COLOR} strokeWidth={2} fill="url(#gMpesa)" />
               <Area type="monotone" dataKey="emola" stroke={EMOLA_COLOR} strokeWidth={2} fill="url(#gEmola)" />
@@ -182,7 +175,7 @@ function ReportsPage() {
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-muted-foreground">Volume</p>
-                <p className="text-xl font-semibold tabular-nums ">{fmt(mpesaSum + emolaSum)}</p>
+                <p className="text-xl font-semibold num ">{fmt(mpesaSum + emolaSum)}</p>
                 <p className="text-[9px] font-mono text-muted-foreground">{unit}</p>
               </div>
             </div>
@@ -198,9 +191,9 @@ function ReportsPage() {
           <div className="h-48 w-full">
             <ResponsiveContainer>
               <BarChart data={series} margin={{ top: 10, right: 4, left: -22, bottom: 0 }}>
-                <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.15} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "monospace" }} axisLine={false} tickLine={false} width={40} />
+                <CartesianGrid stroke="var(--border)" strokeOpacity={0.15} vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "monospace" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "monospace" }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip content={<HudTooltip suffix="tx" />} />
                 <Bar dataKey="mpesaCount" stackId="c" fill={MPESA_COLOR} radius={[0, 0, 0, 0]} />
                 <Bar dataKey="emolaCount" stackId="c" fill={EMOLA_COLOR} radius={[4, 4, 0, 0]} />
@@ -213,25 +206,7 @@ function ReportsPage() {
   );
 }
 
-function StatCard({ icon: Icon, label, value, delta }: { icon: React.ElementType; label: string; value: string; delta: number }) {
-  const up = delta >= 0;
-  return (
-    <Card className="rounded-2xl saas-surface  p-4 relative overflow-hidden">
-      <div aria-hidden className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
-      <div className="relative flex items-center gap-2">
-        <div className="h-9 w-9 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center text-primary-glow">
-          <Icon className="h-4 w-4" strokeWidth={1.75} />
-        </div>
-        <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-muted-foreground">{label}</span>
-      </div>
-      <p className="relative mt-3 text-xl md:text-2xl font-semibold tabular-nums ">{value}</p>
-      <p className={`relative text-[11px] font-mono mt-1 flex items-center gap-1 ${up ? "text-emerald-400" : "text-red-400"}`}>
-        {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-        {up ? "+" : ""}{delta.toFixed(1)}%
-      </p>
-    </Card>
-  );
-}
+function StatCard({icon: Icon,label,value,delta}:{icon:React.ElementType;label:string;value:string;delta:number}) { return <SharedStatCard iconNode={<Icon className="size-3.5" />} label={label} value={value} delta={delta}/>; }
 
 function LegendRow({ color, label, value, total, count }: { color: string; label: string; value: number; total: number; count: number }) {
   const p = total ? (value / total) * 100 : 0;
@@ -242,7 +217,7 @@ function LegendRow({ color, label, value, total, count }: { color: string; label
           <span className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />
           {label} · {count}
         </span>
-        <span className="font-mono tabular-nums">
+        <span className="font-mono num">
           <b className="text-foreground">{fmt(value)}</b>{" "}
           <span className="text-muted-foreground">({p.toFixed(1)}%)</span>
         </span>
@@ -257,10 +232,10 @@ function LegendRow({ color, label, value, total, count }: { color: string; label
 function HudTooltip({ active, payload, label, suffix = "MT" }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-primary/30 bg-background/95 backdrop-blur-xl px-3 py-2 shadow-[0_0_24px_-8px_var(--primary-glow)]">
+    <div className="rounded-lg border border-primary/30 bg-background/95 backdrop-blur-xl px-3 py-2 shadow-sm">
       <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{label}</p>
       {payload.map((p: any) => (
-        <p key={p.dataKey} className="text-xs font-mono tabular-nums flex items-center gap-2 mt-1">
+        <p key={p.dataKey} className="text-xs font-mono num flex items-center gap-2 mt-1">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.color }} />
           <span className="text-muted-foreground uppercase">{p.dataKey}</span>
           <span className="ml-auto text-foreground">{fmt(p.value)} {suffix}</span>

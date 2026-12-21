@@ -1,3 +1,8 @@
+import { PageHeader } from "@/components/dashboard/page-header";
+import { Receipt } from "lucide-react";
+import { StatCard } from "@/components/dashboard/stat-card";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -61,25 +66,7 @@ function TxPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-1">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="saas-chip">
-              <Activity className="h-3 w-3" /> LIVE
-            </span>
-            {isFetching && <span className="text-[10px] text-muted-foreground uppercase tracking-widest">sync…</span>}
-          </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight ">Transações · {unit}</h1>
-          <p className="text-sm text-muted-foreground">Fluxo em tempo real · {data.length} operações</p>
-        </div>
-        <Button
-          onClick={() => refetch()}
-          className="inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl saas-surface hover:brightness-110 transition"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
-        </Button>
-      </div>
+      <PageHeader title={`Transações · ${unit}`} description={`Fluxo em tempo real · ${data.length} operações`} actions={<Button variant="secondary" onClick={() => refetch()}><RefreshCw className={`size-3.5 ${isFetching ? "animate-spin" : ""}`} />Atualizar</Button>} />
 
       <FinanceCurrencyTabs />
 
@@ -130,7 +117,7 @@ function TxPage() {
       {/* Mobile — card list */}
       <div className="lg:hidden saas-surface  rounded-2xl divide-y divide-border/50 overflow-hidden">
         {isLoading && <p className="p-8 text-center text-muted-foreground text-sm">Carregando…</p>}
-        {!isLoading && !filtered.length && <p className="p-8 text-center text-muted-foreground text-sm">Nenhuma transação.</p>}
+        {!isLoading && !filtered.length && <EmptyState icon={Receipt} title="Nenhuma transação" description="Os pagamentos desta moeda aparecem aqui." />}
         {filtered.map((t) => {
           const amt = Number(t.amount_mzn);
           const tFee = t.fee;
@@ -150,7 +137,7 @@ function TxPage() {
                 )}
               </div>
               <div className="text-right">
-                <p className="font-semibold tabular-nums">{fmtMT(amt)}</p>
+                <p className="font-semibold num">{fmtMT(amt)}</p>
                 <StatusPill status={t.status} />
               </div>
             </div>
@@ -163,7 +150,7 @@ function TxPage() {
         {isLoading ? (
           <p className="p-10 text-center text-muted-foreground text-sm">Carregando…</p>
         ) : !filtered.length ? (
-          <p className="p-10 text-center text-muted-foreground text-sm">Nenhuma transação.</p>
+          <EmptyState icon={Receipt} title="Nenhuma transação" description="Ajuste os filtros ou partilhe um link de pagamento." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -197,13 +184,13 @@ function TxPage() {
                         <div className="font-medium truncate max-w-[180px]">{t.customer_name || "Pagamento internacional"}</div>
                         {t.customer_email && <div className="text-[11px] text-muted-foreground truncate max-w-[180px]">{t.customer_email}</div>}
                       </td>
-                      <td className="py-3 px-3 tabular-nums text-muted-foreground">{t.customer_phone || "—"}</td>
+                      <td className="py-3 px-3 num text-muted-foreground">{t.customer_phone || "—"}</td>
                       <td className="py-3 px-3"><MethodBadge method={t.method} compact /></td>
-                      <td className="py-3 px-3 text-right tabular-nums font-semibold ">{fmtMT(amt)}</td>
-                      <td className="py-3 px-3 text-right tabular-nums text-muted-foreground">
+                      <td className="py-3 px-3 text-right num font-semibold ">{fmtMT(amt)}</td>
+                      <td className="py-3 px-3 text-right num text-muted-foreground">
                         {t.status === "paid" ? <>-{fmtMT2(tFee)} {unit}</> : "—"}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums">
+                      <td className="py-3 px-3 text-right num">
                         {t.status === "paid" ? <span className="text-emerald-500 font-semibold">+{fmtMT2(tNet)} {unit}</span> : "—"}
                       </td>
                       <td className="py-3 px-3">
@@ -213,7 +200,7 @@ function TxPage() {
                           </code>
                         ) : <span className="text-muted-foreground">—</span>}
                       </td>
-                      <td className="py-3 px-3 text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 text-[11px] text-muted-foreground num whitespace-nowrap">
                         <div>{created.toLocaleDateString("pt-MZ")}</div>
                         <div className="opacity-70">{created.toLocaleTimeString("pt-MZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</div>
                       </td>
@@ -238,23 +225,7 @@ function TxPage() {
   );
 }
 
-function KpiCard({ label, value, icon, tone }: { label: string; value: string; icon: React.ReactNode; tone: "primary" | "emerald" | "amber" | "rose" }) {
-  const toneCls = {
-    primary: "text-primary bg-primary/10",
-    emerald: "text-emerald-500 bg-emerald-500/10",
-    amber: "text-amber-500 bg-amber-500/10",
-    rose: "text-rose-500 bg-rose-500/10",
-  }[tone];
-  return (
-    <div className="saas-surface  rounded-2xl p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{label}</span>
-        <span className={`h-7 w-7 rounded-lg inline-flex items-center justify-center ${toneCls}`}>{icon}</span>
-      </div>
-      <p className="mt-2 text-xl font-semibold tabular-nums ">{value}</p>
-    </div>
-  );
-}
+function KpiCard({label,value,icon}:{label:string;value:string;icon:React.ReactNode;tone:string}) { return <StatCard label={label} value={value} iconNode={icon}/>; }
 
 function MethodBadge({ method, compact }: { method: string; compact?: boolean }) {
   const map: Record<string, { label: string; short: string; cls: string }> = {
@@ -273,9 +244,4 @@ function MethodBadge({ method, compact }: { method: string; compact?: boolean })
   );
 }
 
-function StatusPill({ status }: { status: string }) {
-  if (status === "paid") return <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_currentColor]" /> Sucesso</span>;
-  if (status === "test_paid") return <span className="text-xs text-muted-foreground">Teste · não liquidado</span>;
-  if (status === "failed") return <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-500"><span className="h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_currentColor]" /> Falhou</span>;
-  return <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-500"><span className="h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_currentColor] animate-pulse" /> Pendente</span>;
-}
+function StatusPill({status}:{status:string}) { return <Badge variant={status === "paid" ? "success" : status === "failed" ? "destructive" : status === "test_paid" ? "neutral" : "warning"}>{status === "paid" ? "Sucesso" : status === "failed" ? "Falhou" : status === "test_paid" ? "Teste · não liquidado" : "Pendente"}</Badge>; }

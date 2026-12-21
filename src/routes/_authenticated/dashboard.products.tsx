@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +32,7 @@ import { formatProductPrice } from "@/lib/checkout-currency";
 import { PUBLIC_BASE_URL, publicCheckoutUrl } from "@/lib/public-url";
 import { useWorkspaceCurrency } from "@/components/workspace-currency";
 import { listInternationalPayments } from "@/lib/international-checkout.functions";
-import { saveSellerMetaSettings } from "@/lib/seller-tools.functions";
+import { getSellerMetaSettings, saveSellerMetaSettings } from "@/lib/seller-tools.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/products")({
   head: () => ({ meta: [
@@ -94,6 +96,7 @@ interface Form {
   sms_template: string;
   pixel_id: string;
   meta_token: string;
+  meta_eligible: boolean;
   utimify_id: string;
   lawtracker_id: string;
   support_phone: string;
@@ -109,7 +112,7 @@ const emptyForm: Form = {
   digital_file_path: "",
   sms_sender_id: "RedoxPay",
   sms_template: "Olá {nome}, obrigado pela compra de {produto} no valor de {valor}!",
-  pixel_id: "", meta_token: "", utimify_id: "", lawtracker_id: "", support_phone: "",
+  pixel_id: "", meta_token: "", meta_eligible: false, utimify_id: "", lawtracker_id: "", support_phone: "",
   config: {},
 };
 
@@ -126,7 +129,7 @@ function fromProduct(p: any): Form {
     digital_file_path: p.digital_file_path || "",
     sms_sender_id: p.sms_sender_id || "RedoxPay",
     sms_template: p.sms_template || "",
-    pixel_id: p.pixel_id || "", meta_token: "", utimify_id: p.utimify_id || "",
+    pixel_id: p.pixel_id || "", meta_token: "", meta_eligible: false, utimify_id: p.utimify_id || "",
     lawtracker_id: p.lawtracker_id || "", support_phone: p.support_phone || "",
     config: p.config || {},
   };
@@ -153,6 +156,10 @@ function ProductsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(emptyForm);
   const isEditing = editingId !== null;
+  const getMeta = useServerFn(getSellerMetaSettings);
+  const saveMeta = useServerFn(saveSellerMetaSettings);
+  const { data: metaSettings } = useQuery({ queryKey: ['seller-meta', editingId ?? 'account'], queryFn: () => getMeta({ data: { ...(editingId ? { product_id: editingId } : {}) } }), enabled: open });
+  useEffect(() => { if (open && metaSettings) setForm(previous => ({ ...previous, meta_eligible: isEditing && metaSettings.eligible_for_ads, pixel_id: previous.pixel_id || metaSettings.pixel_id })); }, [metaSettings, editingId, open]);
 
   function openCreate() {
     setForm({ ...emptyForm, currency, checkout_provider: currency === "MZN" ? "national" : currency === "ZAR" ? "paystack" : "stripe" }); setEditingId(null); setStep("type"); setOpen(true);
@@ -168,8 +175,8 @@ function ProductsPage() {
       if (!s.slug || s.slug.length < 3) throw new Error("Define um slug (mínimo 3 caracteres, ex: meu-produto)");
       if (form.meta_token && (!/^\d{5,30}$/.test(form.pixel_id) || form.meta_token.trim().length < 20)) throw new Error("Preencha um Pixel ID válido e o token Meta completo");
       const product = await create({ data: s });
-      if (form.meta_token) {
-        try { await saveSellerMetaSettings({ data: { product_id: product.id, pixel_id: form.pixel_id, token: form.meta_token } }); }
+      if (form.meta_token || (metaSettings?.configured && form.pixel_id)) {
+        try { await saveMeta({ data: { product_id: product.id, pixel_id: form.pixel_id, token: form.meta_token, eligible_for_ads: form.meta_eligible } }); }
         catch { toast.error("Produto criado, mas o token Meta não foi guardado. Tente novamente ao editar o produto."); }
       }
       return product;
@@ -182,8 +189,8 @@ function ProductsPage() {
       if (!editingId) throw new Error("Selecione um produto");
       if (form.meta_token && (!/^\d{5,30}$/.test(form.pixel_id) || form.meta_token.trim().length < 20)) throw new Error("Preencha um Pixel ID válido e o token Meta completo");
       await update({ data: { id: editingId, ...serialize(form) } });
-      if (form.meta_token) {
-        try { await saveSellerMetaSettings({ data: { product_id: editingId, pixel_id: form.pixel_id, token: form.meta_token } }); }
+      if (form.meta_token || (metaSettings?.configured && form.pixel_id)) {
+        try { await saveMeta({ data: { product_id: editingId, pixel_id: form.pixel_id, token: form.meta_token, eligible_for_ads: form.meta_eligible } }); }
         catch { toast.error("Produto actualizado, mas o token Meta não foi guardado. Tente novamente ao editar o produto."); }
       }
     },
@@ -198,20 +205,12 @@ function ProductsPage() {
 
   return (
     <div className="space-y-4 pb-10">
-      <div className="px-1 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Produtos</h1>
-          <p className="text-sm text-muted-foreground">Gerencie seus produtos e checkouts</p>
-        </div>
-        <Button onClick={openCreate} className="rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white">
-          <Plus className="h-4 w-4 mr-1" /> Novo Produto
-        </Button>
-      </div>
+      <PageHeader title="Produtos" description="Gerencie os seus produtos e checkouts." actions={<Button onClick={openCreate}><Plus className="size-4" />Novo Produto</Button>} />
 
       <div className="space-y-2">
         {!products.filter(p => (p.currency ?? "MZN") === currency).length && (
           <Card className="rounded-2xl p-10 text-center text-sm text-muted-foreground">
-            Sem produtos. Clica em <strong>Novo Produto</strong> para começar.
+            <EmptyState icon={PackageIcon} title="Ainda sem produtos" description="Crie um produto e partilhe o seu checkout." action={<Button onClick={openCreate} size="sm">Novo Produto</Button>} />
           </Card>
         )}
         {products.filter(p => (p.currency ?? "MZN") === currency).map((p: any) => (
@@ -328,7 +327,7 @@ function ProductDialog({
           
           <DialogHeader className="relative">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-lg shadow-primary/30">
+              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
                 <PackageIcon className="h-5 w-5 text-white" />
               </div>
               <div>
@@ -405,7 +404,7 @@ function TypeStep({
       </div>
       <div className="flex justify-end gap-2 pt-3 border-t border-border">
         <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
-        <Button onClick={onContinue} className="bg-gradient-to-r from-primary to-primary-glow text-white shadow-md shadow-primary/20">
+        <Button onClick={onContinue} className="bg-primary text-white shadow-md shadow-primary/20">
           Continuar
         </Button>
       </div>
@@ -672,8 +671,9 @@ function FormStep({
           </div>
           <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
             <div className="space-y-2"><Label>Pixel ID (Meta)</Label><Input value={form.pixel_id} onChange={(e) => setForm({ ...form, pixel_id: e.target.value })} /></div>
-            <div className="space-y-2"><Label>Token de API do Facebook</Label><Input type="password" autoComplete="off" value={form.meta_token} onChange={(e) => setForm({ ...form, meta_token: e.target.value })} placeholder={isEditing ? "Novo token (opcional)" : "Token da API de Conversões"} /><p className="text-xs text-muted-foreground">Guardado em privado. Sincronização pendente de ligação autorizada à Meta e consentimento de publicidade.</p></div>
+            <div className="space-y-2"><Label>Token de API do Facebook</Label><Input type="password" autoComplete="off" value={form.meta_token} onChange={(e) => setForm({ ...form, meta_token: e.target.value })} placeholder={isEditing ? "Novo token (opcional)" : "Token da API de Conversões"} /><p className="text-xs text-muted-foreground">Guardado em privado. Purchase só é enviado após pagamento LIVE, consentimento do cliente e elegibilidade deste produto.</p></div>
             <div className="space-y-2"><Label>UTMify ID</Label><Input value={form.utimify_id} onChange={(e) => setForm({ ...form, utimify_id: e.target.value })} /></div>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={form.meta_eligible} onChange={e=>setForm({...form,meta_eligible:e.target.checked})} className="mt-1 shrink-0"/><span>Ativar API de Conversões: declaro que este produto não envolve dados sensíveis financeiros, saúde ou crianças e que o Pixel permite estes eventos segundo as restrições da Meta.</span></label>
             <div className="space-y-2"><Label>LowTrack Token</Label><Input value={form.lawtracker_id} onChange={(e) => setForm({ ...form, lawtracker_id: e.target.value })} placeholder="Cole aqui o token do LowTrack" /></div>
             <div className="space-y-2"><Label>Telefone Suporte</Label><Input value={form.support_phone} onChange={(e) => setForm({ ...form, support_phone: e.target.value })} placeholder="+258 84..." /></div>
             <div className="space-y-2 col-span-2">
@@ -695,7 +695,7 @@ function FormStep({
           ? <Button variant="ghost" size="sm" onClick={onBackToType}><ChevronLeft className="h-4 w-4 mr-1" /> Tipo</Button>
           : <span />}
         <Button onClick={onSubmit} disabled={submitting || !form.name || !form.price_mzn}
-          className="flex-1 max-w-xs ml-auto bg-gradient-to-r from-primary to-primary-glow text-white">
+          className="flex-1 max-w-xs ml-auto bg-primary text-white">
           {submitting && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
           {isEditing ? "Salvar alterações" : "Criar Produto"}
         </Button>

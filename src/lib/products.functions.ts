@@ -259,7 +259,9 @@ export const getProductBySlug = createServerFn({ method: "GET" })
       }
     }
 
-    return { ...row, visitor_country: visitorCountry(getRequest()), cover_url: await signCover(supabaseAdmin, row.cover_url), order_bumps: bumps };
+    const { productMetaConfig } = await import('./meta-conversions.server');
+    const meta = await productMetaConfig(supabaseAdmin, row.user_id, row.id).catch(() => null);
+    return { ...row, meta_pixel_id: meta?.pixel_id ?? null, visitor_country: visitorCountry(getRequest()), cover_url: await signCover(supabaseAdmin, row.cover_url), order_bumps: bumps };
   });
 
 // Public — register a checkout page view (click)

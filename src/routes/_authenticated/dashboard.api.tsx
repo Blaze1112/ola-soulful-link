@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/dashboard/page-header";
 import { pageHead } from "@/lib/page-head";
 import { PUBLIC_BASE_URL } from "@/lib/public-url";
 import { createFileRoute } from "@tanstack/react-router";
@@ -100,10 +101,7 @@ print(r.json())  # {"status": "...", "partner_transaction_id": "..."}`, [key, ba
 
   return (
     <div className="space-y-4">
-      <div className="px-1">
-        <h1 className="text-2xl font-bold tracking-tight">API de Integração</h1>
-        <p className="text-sm text-muted-foreground">Cobre M-Pesa e e-Mola diretamente do seu sistema</p>
-      </div>
+      <PageHeader title="API de Integração" description="Cobre M-Pesa e e-Mola diretamente do seu sistema." />
 
       {!loading && !isMerchant && (
         <Card className="p-4 bg-amber-500/10 border-amber-500/30 rounded-2xl flex gap-3">
@@ -173,6 +171,16 @@ print(r.json())  # {"status": "...", "partner_transaction_id": "..."}`, [key, ba
   "partner_transaction_id": "abc123..."
 }`}</pre>
         </div>
+      </Card>
+
+      <Card className="p-5 space-y-3">
+        <h2 className="font-semibold">Verificar assinatura</h2>
+        <p className="text-sm text-muted-foreground">O webhook envia X-Redox-Signature = sha256=HMAC-SHA256(corpo original, sua API key) e X-Redox-Timestamp. Valide o corpo antes de o interpretar e processe cada referência apenas uma vez.</p>
+        <pre className="overflow-x-auto rounded-lg border border-border p-3 font-mono text-[13px]">{`import { createHmac, timingSafeEqual } from "node:crypto";
+const expected = createHmac("sha256", process.env.REDOX_API_KEY).update(rawBody).digest();
+const received = Buffer.from((req.headers["x-redox-signature"] || "").replace(/^sha256=/, ""), "hex");
+if (received.length !== expected.length || !timingSafeEqual(received, expected)) throw new Error("Assinatura inválida");
+const event = JSON.parse(rawBody); // processe payment.paid uma única vez`}</pre>
       </Card>
 
       {/* ENDPOINT 2 */}

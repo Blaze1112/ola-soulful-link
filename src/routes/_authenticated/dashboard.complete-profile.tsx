@@ -64,7 +64,7 @@ function Page() {
     <div className="max-w-xl mx-auto">
       <Card className="p-6 bg-white/5 border-white/10 rounded-2xl">
         <div className="flex items-center gap-3 mb-4">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center">
+          <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center">
             <UserCog className="h-6 w-6 text-white" />
           </div>
           <div>
@@ -86,7 +86,7 @@ function Page() {
             </Select>
           </div>
           <div><Label>Bairro</Label><Input required value={form.neighborhood} onChange={(e) => setForm({ ...form, neighborhood: e.target.value })} maxLength={120} /></div>
-          <Button type="submit" className="w-full rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white" disabled={saving}>
+          <Button type="submit" className="w-full rounded-xl bg-primary text-white" disabled={saving}>
             <Save className="h-4 w-4 mr-2" /> Guardar e continuar
           </Button>
         </form>

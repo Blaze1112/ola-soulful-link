@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { PageHeader } from "@/components/dashboard/page-header";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { pageHead } from "@/lib/page-head";
 import { NationalOnly, useWorkspaceCurrency } from "@/components/workspace-currency";
 import { ZarWithdrawals, zarRequestsQuery } from "@/components/zar-withdrawals";
@@ -89,25 +91,9 @@ function WdPage() {
 
   return (
     <div className="space-y-4">
-      <div className="px-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Saques</h1>
-        <p className="text-sm text-muted-foreground">Solicite o envio do seu saldo. O pagamento é processado após aprovação do admin.</p>
-      </div>
+      <PageHeader title="Saques" description="Solicite o envio do seu saldo. O pagamento é processado após aprovação do admin." />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Card className="rounded-2xl shadow-sm p-5">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-muted-foreground"><Wallet className="h-3.5 w-3.5" /> Saldo total</div>
-          <p className="mt-1 text-2xl font-semibold">{fmt(Number(stats?.balance ?? 0))}</p>
-        </Card>
-        <Card className="rounded-2xl shadow-sm p-5">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Em pendentes</div>
-          <p className="mt-1 text-2xl font-semibold text-amber-600">{fmt(pendingTotal)}</p>
-        </Card>
-        <Card className="rounded-2xl shadow-sm p-5">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5" /> Disponível</div>
-          <p className="mt-1 text-2xl font-semibold text-emerald-600">{fmt(available)}</p>
-        </Card>
-      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3"><StatCard label="Saldo total" value={fmt(Number(stats?.balance ?? 0))} icon={Wallet}/><StatCard label="Em pendentes" value={fmt(pendingTotal)} icon={Clock}/><StatCard label="Disponível" value={fmt(available)} icon={CheckCircle2}/></div>
 
       <Card className="rounded-2xl shadow-sm p-5 space-y-4">
         <h2 className="text-sm font-semibold">Novo pedido</h2>

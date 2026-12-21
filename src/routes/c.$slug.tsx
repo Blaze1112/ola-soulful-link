@@ -1,4 +1,7 @@
 // @ts-nocheck
+import { useMetaConsent } from "@/hooks/use-meta-consent";
+import { CheckoutMetaConsent } from "@/components/checkout-meta-consent";
+import { metaPurchaseId } from "@/lib/meta-conversions";
 import { createFileRoute, useParams, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -100,6 +103,7 @@ function CheckoutPage() {
   const pollCountRef = useRef(0);
   const checkingRef = useRef(false);
   const trackingRef = useRef<Record<string, string>>({});
+  const meta = useMetaConsent(product?.id, product?.checkout_provider === "national" ? product?.meta_pixel_id : null);
   const pixelFiredRef = useRef<{ pageview: boolean; init: boolean; purchase: boolean }>({ pageview: false, init: false, purchase: false });
 
   useEffect(() => {
@@ -122,59 +126,22 @@ function CheckoutPage() {
       ["utm_source","utm_campaign","utm_medium","utm_content","utm_term","src","sck"].forEach((k) => {
         const v = sp.get(k); if (v) t[k] = v;
       });
-      const cookie = document.cookie || "";
-      const fbp = cookie.match(/_fbp=([^;]+)/)?.[1]; if (fbp) t.fbp = fbp;
-      const fbc = cookie.match(/_fbc=([^;]+)/)?.[1] || (sp.get("fbclid") ? `fb.1.${Date.now()}.${sp.get("fbclid")}` : null);
-      if (fbc) t.fbc = fbc;
       trackingRef.current = t;
     } catch {}
   }, []);
 
-  // Inject Meta Pixel and fire PageView / InitiateCheckout / Purchase
-  useEffect(() => {
-    const pid = product?.pixel_id;
-    if (!pid || typeof window === "undefined") return;
-    const w = window as any;
-    if (!w.fbq) {
-      // Standard Meta Pixel bootstrap
-      (function (f: any, b: any, e: any, v: any) {
-        if (f.fbq) return; const n = f.fbq = function () {
-          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-        };
-        if (!f._fbq) f._fbq = n; n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
-        const t = b.createElement(e); t.async = true; t.src = v;
-        const s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
-      })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-    }
-    w.fbq("init", String(pid));
-    if (!pixelFiredRef.current.pageview) {
-      w.fbq("track", "PageView");
-      w.fbq("track", "ViewContent", {
-        content_ids: [product.id], content_name: product.name,
-        content_type: "product", value: Number(product.price_amount ?? product.price_mzn), currency: product.currency ?? "MZN",
-      });
-      pixelFiredRef.current.pageview = true;
-    }
-  }, [product?.pixel_id, product?.id]);
-
   const m = useMutation({
     mutationFn: async () => {
       const operationTracking = await operation.attempt();
-      const w = window as any;
-      if (product?.pixel_id && w.fbq && !pixelFiredRef.current.init) {
-        w.fbq("track", "InitiateCheckout", {
-          content_ids: [product.id], content_name: product.name,
-          value: Number(product.price_mzn), currency: "MZN",
-        });
-        pixelFiredRef.current.init = true;
-      }
+      const metaFields = await meta.forPayment();
+      meta.track('InitiateCheckout', { value: Number(product.price_mzn), currency: 'MZN' });
       const bumps = (product as any)?.order_bumps ?? [];
       const bumpTotal = bumps.reduce((s: number, b: any) => selectedBumps[b.id] ? s + Number(b.price_mzn) : s, 0);
       const bumpIds = bumps.filter((b: any) => selectedBumps[b.id]).map((b: any) => b.id);
       const total = Number(product!.price_mzn) + bumpTotal;
       return checkout({
         data: {
-          product_id: product?.id, method, ...form,
+          product_id: product?.id, method, ...form, ...metaFields,
           amount_mzn: total,
           tracking: { ...trackingRef.current, ...operationTracking, ...(bumpIds.length ? { order_bumps: bumpIds.join(",") } : {}) },
         },
@@ -262,19 +229,9 @@ function CheckoutPage() {
   // Redirect automático para a página de obrigado (ou link digital) ao confirmar pagamento
   useEffect(() => {
     if (modal?.status !== "paid" || !modal.id) return;
-    // 🎯 Fire Meta Pixel Purchase event
-    const w = window as any;
-    if (product?.pixel_id && w.fbq && !pixelFiredRef.current.purchase) {
-      try {
-        w.fbq("track", "Purchase", {
-          value: Number(product.price_mzn),
-          currency: "MZN",
-          content_ids: [product.id],
-          content_name: product.name,
-          content_type: "product",
-          transaction_id: modal.id,
-        });
-      } catch {}
+    if (!pixelFiredRef.current.purchase) {
+      const bumpsTotal = ((product as any)?.order_bumps ?? []).reduce((sum: number, bump: any) => sum + (selectedBumps[bump.id] ? Number(bump.price_mzn) : 0), 0);
+      meta.track('Purchase', { value: Number(product.price_mzn) + bumpsTotal, currency: 'MZN' }, metaPurchaseId('national', modal.id));
       pixelFiredRef.current.purchase = true;
     }
     const target = modal.delivery_url
@@ -326,6 +283,7 @@ function CheckoutPage() {
       <fieldset className="space-y-2"><legend className="text-sm font-medium mb-2">{t.payWith}</legend><div className="grid grid-cols-2 gap-2">{(["mpesa", "emola"] as const).map(value => <Button key={value} type="button" variant={method === value ? "default" : "outline"} aria-pressed={method === value} onClick={() => setMethod(value)} className="h-12"><img src={`/brands/${value}.png`} alt="" className="size-7 object-contain" />{value === "mpesa" ? "M-Pesa" : "e-Mola"}</Button>)}</div></fieldset>
       <div className="space-y-2"><Label htmlFor="offer-phone">{t.number} {method === "mpesa" ? "M-Pesa" : "e-Mola"}</Label><Input id="offer-phone" type="tel" autoComplete="tel" placeholder="+258" required maxLength={15} value={form.customer_phone} onChange={event => setForm({ ...form, customer_phone: event.target.value })} /></div>
       {modal && <div role="status" className="border border-border rounded-md p-4 text-sm">{modal.status === "processing" ? t.processing : modal.status === "pending" ? `${t.pin} ${method === "mpesa" ? "M-Pesa" : "e-Mola"}.` : modal.status === "paid" ? t.confirmed : t.retryHint}</div>}
+      <CheckoutMetaConsent meta={meta} language={language} />
       <Button type="submit" disabled={m.isPending || modal?.status === "pending" || modal?.status === "paid"} className="offer-submit pay-pulse w-full whitespace-normal h-auto py-4 font-bold">{m.isPending ? <Loader2 className="size-5 animate-spin" /> : <Lock className="size-5" />}{t.pay} · {fmt(total)}</Button>
     </form>
   </OfferCheckout>;
@@ -499,6 +457,7 @@ function CheckoutPage() {
               </div>
             )}
 
+            <CheckoutMetaConsent meta={meta} language={language} />
             {modal?.status === "paid" ? (
               <div className="space-y-3" style={{ animation: "slideUp 0.4s cubic-bezier(0.25,0.46,0.45,0.94)" }}>
                 <div className="rounded-xl border-[1.5px] p-4 flex items-start gap-3"

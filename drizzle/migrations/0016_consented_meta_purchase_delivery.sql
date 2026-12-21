@@ -1,0 +1,18 @@
+ALTER TABLE public.seller_meta_settings ADD COLUMN eligible_for_ads boolean NOT NULL DEFAULT false;
+ALTER TABLE public.transactions ADD COLUMN paid_at timestamptz;
+CREATE FUNCTION public.record_transaction_paid_at() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN IF NEW.status = 'paid' AND OLD.status IS DISTINCT FROM 'paid' AND NEW.paid_at IS NULL THEN NEW.paid_at := now(); END IF; RETURN NEW; END; $$;
+CREATE TRIGGER transaction_paid_at BEFORE UPDATE ON public.transactions FOR EACH ROW EXECUTE FUNCTION public.record_transaction_paid_at();
+CREATE TABLE public.meta_checkout_consents (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE, token_hash text NOT NULL, accepted boolean NOT NULL DEFAULT false, accepted_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL DEFAULT (now()+interval '7 days'), notice_version text NOT NULL DEFAULT 'meta-purchase-v1', client_user_agent text, fbp text, fbc text, payment_kind text CHECK(payment_kind IN ('national','international')), payment_id uuid, UNIQUE(payment_kind,payment_id));
+GRANT ALL ON public.meta_checkout_consents TO service_role;
+ALTER TABLE public.meta_checkout_consents ENABLE ROW LEVEL SECURITY;
+CREATE INDEX meta_consents_owner_product ON public.meta_checkout_consents(user_id,product_id);
+CREATE INDEX meta_consents_product ON public.meta_checkout_consents(product_id);
+CREATE TABLE public.meta_conversion_events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE, consent_id uuid NOT NULL REFERENCES public.meta_checkout_consents(id) ON DELETE CASCADE, payment_kind text NOT NULL CHECK(payment_kind IN ('national','international')), payment_id uuid NOT NULL, pixel_id text NOT NULL, event_id text NOT NULL UNIQUE, event_time timestamptz NOT NULL, status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sending','sent','failed','skipped')), attempts integer NOT NULL DEFAULT 0, next_attempt_at timestamptz NOT NULL DEFAULT now(), claim_until timestamptz, sent_at timestamptz, http_status integer, meta_error_code integer, reason text, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(payment_kind,payment_id,pixel_id));
+GRANT SELECT ON public.meta_conversion_events TO authenticated;
+GRANT ALL ON public.meta_conversion_events TO service_role;
+ALTER TABLE public.meta_conversion_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY meta_events_owner_read ON public.meta_conversion_events FOR SELECT TO authenticated USING(auth.uid()=user_id);
+CREATE INDEX meta_events_owner_recent ON public.meta_conversion_events(user_id,created_at DESC);
+CREATE INDEX meta_events_retry ON public.meta_conversion_events(status,next_attempt_at);
+CREATE INDEX meta_events_product ON public.meta_conversion_events(product_id);
+CREATE INDEX meta_events_consent ON public.meta_conversion_events(consent_id);

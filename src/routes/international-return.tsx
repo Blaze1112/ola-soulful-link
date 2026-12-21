@@ -1,3 +1,4 @@
+import { fireVerifiedMetaPurchase } from "@/hooks/use-meta-consent";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -27,20 +28,21 @@ function InternationalReturn() {
       setError("");
       const reference = new URLSearchParams(window.location.search).get("reference") ?? "";
       const capability = sessionStorage.getItem(`rdx-paystack:${reference}`);
-      if (!capability) throw new Error("Abra a confirmação no mesmo navegador onde iniciou a compra.");
+      if (!capability) throw new Error("Open this confirmation in the same browser where you started your purchase.");
       const result = await verify({ data: { reference, capability } });
       setStatus(result.status); setDelivery(result.delivery_url);
-    } catch (e) { setStatus("error"); setError(e instanceof Error ? e.message : "Não foi possível confirmar o pagamento"); }
+      if (result.status === "paid") fireVerifiedMetaPurchase(result.meta);
+    } catch (e) { setStatus("error"); setError(e instanceof Error ? e.message : "Unable to confirm your payment"); }
     finally { checking.current = false; }
   }
   useEffect(() => { void check(); }, []);
   return <main className="international-checkout min-h-screen bg-background text-foreground flex items-center justify-center p-6">
     <div className="max-w-lg text-center space-y-5">
       {status === "checking" ? <Loader2 className="size-12 animate-spin mx-auto text-primary" /> : status === "paid" ? <CheckCircle2 className="size-12 mx-auto text-success" /> : <ShieldCheck className="size-12 mx-auto text-primary" />}
-      <h1 className="text-2xl font-bold">{status === "paid" ? "Pagamento confirmado" : status === "test_paid" ? "Teste concluído" : status === "failed" ? "Pagamento não concluído" : "Confirmação do pagamento"}</h1>
-      <p className="text-muted-foreground">{error || (status === "test_paid" ? "Pagamento de teste, sem cobrança real ou crédito de saldo." : status === "paid" ? "A sua compra foi confirmada pela Paystack." : status === "checking" ? "A verificar com a Paystack…" : "O pagamento ainda não foi confirmado.")}</p>
-      {delivery && <Button onClick={() => window.location.assign(delivery)}>Aceder à compra</Button>}
-      {status !== "paid" && status !== "test_paid" && <Button disabled={status === "checking"} onClick={() => void check()}>Verificar novamente</Button>}
+      <h1 className="text-2xl font-bold">{status === "paid" ? "Payment confirmed" : status === "test_paid" ? "Test completed" : status === "failed" ? "Payment not completed" : "Payment confirmation"}</h1>
+      <p className="text-muted-foreground">{error || (status === "test_paid" ? "Test payment: no real charge or balance credit." : status === "paid" ? "Your purchase was confirmed by Paystack." : status === "checking" ? "Verifying with Paystack…" : "Your payment has not been confirmed yet.")}</p>
+      {delivery && <Button onClick={() => window.location.assign(delivery)}>Access your purchase</Button>}
+      {status !== "paid" && status !== "test_paid" && <Button disabled={status === "checking"} onClick={() => void check()}>Check again</Button>}
     </div>
   </main>;
 }

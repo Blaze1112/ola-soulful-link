@@ -7,6 +7,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 export const Route = createFileRoute("/api/public/reconcile-pending")({
   server: {
     handlers: {
+      GET: async () => new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } }),
       POST: async ({ request }) => {
         const denied = await authenticateCronRequest(request);
         if (denied) return new Response("Unauthorized", { status: 401 });
@@ -84,6 +85,7 @@ async function run() {
       }
     }
 
+    try { const { retryMetaPurchases } = await import('@/lib/meta-conversions.server'); await retryMetaPurchases(supabaseAdmin); } catch { console.error('[meta] retry failed'); }
     return Response.json({ ok: true, checked: (pend ?? []).length, paid, failed, pending: still });
   } catch (e) {
     console.log("[reconcile-pending] error", e);

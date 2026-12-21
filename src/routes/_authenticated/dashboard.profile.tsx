@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PageHeader } from "@/components/dashboard/page-header";
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -72,31 +73,7 @@ function Page() {
 
   return (
     <div className="space-y-5 pb-24 max-w-3xl mx-auto">
-      {/* HERO */}
-      <div className="relative overflow-hidden rounded-3xl saas-surface  p-6 md:p-8">
-        
-        
-        
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-glow to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
-        <div className="relative flex items-start gap-4">
-          <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-[0_8px_30px_-8px_var(--primary-glow)] text-2xl font-bold text-white shrink-0">
-            {initial}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-muted-foreground font-mono">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary-glow" /> USER ACCOUNT · {form.account_type === "company" ? "COMPANY" : "PERSON"}
-            </div>
-            <h1 className="mt-1.5 text-2xl md:text-3xl font-semibold tracking-tight  truncate">{displayName}</h1>
-            <p className="text-sm text-muted-foreground truncate">{email}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="saas-chip"><ShieldCheck className="h-3 w-3 text-emerald-500" /> VERIFIED</span>
-              {isMerchant && <span className="saas-chip"><Wallet className="h-3 w-3 text-primary-glow" /> MERCHANT API</span>}
-              <span className="saas-chip"><Bell className="h-3 w-3" /> {notificationsEnabled ? "NOTIF ON" : "NOTIF OFF"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader title="Meu perfil" description={<>{displayName} · {email}</>} actions={<><span className="saas-chip"><ShieldCheck className="size-3.5"/>Conta verificada</span>{isMerchant && <span className="saas-chip">Merchant API</span>}</>} />
 
       {/* IDENTIDADE */}
       <SectionTitle icon={<User className="h-4 w-4" />} title="Identidade" desc="Os seus dados públicos e de negócio" />
@@ -141,7 +118,7 @@ function Page() {
       {isMerchant && (
         <>
           <SectionTitle icon={<Wallet className="h-4 w-4" />} title="Payout direto" desc="Merchant API — receba directamente nas carteiras móveis" />
-          <Card className="saas-surface  rounded-2xl p-5 space-y-3 ring-1 ring-primary/30 shadow-[0_0_30px_-12px_var(--primary-glow)]">
+          <Card className="saas-surface  rounded-2xl p-5 space-y-3 ring-1 ring-primary/30 shadow-sm">
             <div className="grid grid-cols-2 gap-3">
               <Field label="M-Pesa payout">
                 <Input value={form.payout_mpesa_phone} placeholder="8XXXXXXXX"
@@ -189,7 +166,7 @@ function Page() {
       {/* Sticky save */}
       <div className="sticky bottom-0 left-0 right-0 pt-3 pb-1 bg-gradient-to-t from-background via-background/95 to-transparent">
         <Button
-          className="w-full h-12 rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white font-semibold shadow-[0_8px_30px_-8px_var(--primary-glow)] hover:brightness-110"
+          className="w-full h-12 rounded-xl bg-primary text-white font-semibold shadow-sm hover:brightness-110"
           disabled={saving}
           onClick={save}
         >

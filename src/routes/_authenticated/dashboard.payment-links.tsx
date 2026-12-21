@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/dashboard/page-header";
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -46,28 +47,22 @@ function Page() {
 
   const copy = (slug: string) => { navigator.clipboard.writeText(publicPaymentLinkUrl(slug)); toast.success("Link copiado"); };
 
-  if (currency !== "MZN") return <section className="space-y-5"><h1 className="text-2xl font-semibold">Links de pagamento · {currency}</h1>{products.filter(product => product.currency === currency).map(product => <article key={product.id} className="py-5 border-b border-border"><p className="font-semibold">{product.name}</p><p className="text-sm text-muted-foreground mt-2">{formatProductPrice(product)} · /c/{product.slug}</p><div className="flex gap-2 mt-3"><Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(publicCheckoutUrl(product.slug)); toast.success("Link copiado"); }}><Copy className="size-4" />Copiar</Button><Button variant="outline" size="sm" asChild><a href={`/c/${product.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />Abrir</a></Button></div></article>)}{!products.some(product => product.currency === currency) && <p className="text-sm text-muted-foreground">Nenhum produto com link nesta moeda.</p>}</section>;
+  if (currency !== "MZN") return <section className="space-y-5"><PageHeader title={`Links de pagamento · ${currency}`} description="Checkouts dos seus produtos nesta moeda." />{products.filter(product => product.currency === currency).map(product => <article key={product.id} className="py-5 border-b border-border"><p className="font-semibold">{product.name}</p><p className="text-sm text-muted-foreground mt-2">{formatProductPrice(product)} · /c/{product.slug}</p><div className="flex gap-2 mt-3"><Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(publicCheckoutUrl(product.slug)); toast.success("Link copiado"); }}><Copy className="size-4" />Copiar</Button><Button variant="outline" size="sm" asChild><a href={`/c/${product.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />Abrir</a></Button></div></article>)}{!products.some(product => product.currency === currency) && <p className="text-sm text-muted-foreground">Nenhum produto com link nesta moeda.</p>}</section>;
 
   return (
     <div className="space-y-4">
-      <div className="px-1 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Links de Pagamento</h1>
-          <p className="text-sm text-muted-foreground">Cobre via link partilhável</p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button className="rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white"><Plus className="h-4 w-4 mr-1" /> Novo</Button></DialogTrigger>
+      <PageHeader title="Links de pagamento" description="Cobre através de um link partilhável." actions={<Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild><Button className="rounded-xl bg-primary text-white"><Plus className="h-4 w-4 mr-1" /> Novo</Button></DialogTrigger>
           <DialogContent className="bg-card border-white/10">
             <DialogHeader><DialogTitle>Novo link</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div><Label>Título</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
               <div><Label>Descrição</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
               <div><Label>Valor (MZN)</Label><Input type="number" value={form.amount_mzn} onChange={(e) => setForm({ ...form, amount_mzn: e.target.value })} /></div>
-              <Button className="w-full rounded-xl bg-gradient-to-r from-primary to-primary-glow text-white" disabled={createM.isPending || !form.title || !form.amount_mzn} onClick={() => createM.mutate()}>Criar</Button>
+              <Button className="w-full rounded-xl bg-primary text-white" disabled={createM.isPending || !form.title || !form.amount_mzn} onClick={() => createM.mutate()}>Criar</Button>
             </div>
           </DialogContent>
-        </Dialog>
-      </div>
+        </Dialog>} />
 
       {links.length === 0 ? (
         <Card className="p-10 text-center bg-white/5 border-white/10 rounded-2xl">

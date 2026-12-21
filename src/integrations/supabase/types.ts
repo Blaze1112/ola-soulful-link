@@ -529,6 +529,151 @@ export type Database = {
         }
         Relationships: []
       }
+      meta_checkout_consents: {
+        Row: {
+          accepted: boolean
+          accepted_at: string | null
+          client_user_agent: string | null
+          expires_at: string
+          fbc: string | null
+          fbp: string | null
+          first_accepted_at: string | null
+          id: string
+          notice_version: string
+          payment_id: string | null
+          payment_kind: string | null
+          product_id: string
+          revoked_at: string | null
+          token_hash: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted?: boolean
+          accepted_at?: string | null
+          client_user_agent?: string | null
+          expires_at?: string
+          fbc?: string | null
+          fbp?: string | null
+          first_accepted_at?: string | null
+          id?: string
+          notice_version?: string
+          payment_id?: string | null
+          payment_kind?: string | null
+          product_id: string
+          revoked_at?: string | null
+          token_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accepted?: boolean
+          accepted_at?: string | null
+          client_user_agent?: string | null
+          expires_at?: string
+          fbc?: string | null
+          fbp?: string | null
+          first_accepted_at?: string | null
+          id?: string
+          notice_version?: string
+          payment_id?: string | null
+          payment_kind?: string | null
+          product_id?: string
+          revoked_at?: string | null
+          token_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_checkout_consents_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_conversion_events: {
+        Row: {
+          attempts: number
+          claim_until: string | null
+          consent_id: string
+          created_at: string
+          event_id: string
+          event_time: string
+          http_status: number | null
+          id: string
+          meta_error_code: number | null
+          next_attempt_at: string
+          payment_id: string
+          payment_kind: string
+          pixel_id: string
+          product_id: string
+          reason: string | null
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claim_until?: string | null
+          consent_id: string
+          created_at?: string
+          event_id: string
+          event_time: string
+          http_status?: number | null
+          id?: string
+          meta_error_code?: number | null
+          next_attempt_at?: string
+          payment_id: string
+          payment_kind: string
+          pixel_id: string
+          product_id: string
+          reason?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          claim_until?: string | null
+          consent_id?: string
+          created_at?: string
+          event_id?: string
+          event_time?: string
+          http_status?: number | null
+          id?: string
+          meta_error_code?: number | null
+          next_attempt_at?: string
+          payment_id?: string
+          payment_kind?: string
+          pixel_id?: string
+          product_id?: string
+          reason?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_conversion_events_consent_id_fkey"
+            columns: ["consent_id"]
+            isOneToOne: false
+            referencedRelation: "meta_checkout_consents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_conversion_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -967,6 +1112,7 @@ export type Database = {
       }
       seller_meta_settings: {
         Row: {
+          eligible_for_ads: boolean
           id: string
           pixel_id: string
           scope_key: string
@@ -976,6 +1122,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          eligible_for_ads?: boolean
           id?: string
           pixel_id: string
           scope_key?: string
@@ -984,6 +1131,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          eligible_for_ads?: boolean
           id?: string
           pixel_id?: string
           scope_key?: string
@@ -1125,6 +1273,7 @@ export type Database = {
           metadata: Json | null
           method: string
           net_mzn: number
+          paid_at: string | null
           product_id: string | null
           status: string
           updated_at: string
@@ -1144,6 +1293,7 @@ export type Database = {
           metadata?: Json | null
           method: string
           net_mzn?: number
+          paid_at?: string | null
           product_id?: string | null
           status?: string
           updated_at?: string
@@ -1162,6 +1312,7 @@ export type Database = {
           metadata?: Json | null
           method?: string
           net_mzn?: number
+          paid_at?: string | null
           product_id?: string | null
           status?: string
           updated_at?: string
