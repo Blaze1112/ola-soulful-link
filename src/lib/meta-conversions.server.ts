@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { canSendMetaPurchase, metaHash, metaPurchaseId } from './meta-conversions';
+import { allowsMetaCustomerMatching, canSendMetaPurchase, metaHash, metaPurchaseId } from './meta-conversions';
 type Client = SupabaseClient<Database>;
 export async function productMetaConfig(client:Client,userId:string,productId:string) {
   const {data,error}=await client.from('seller_meta_settings').select('pixel_id,token_ciphertext,eligible_for_ads').eq('user_id',userId).eq('scope_key',productId).maybeSingle();
@@ -58,7 +58,8 @@ export async function sendMetaPurchase(client:Client,kind:'national'|'internatio
     const currency='currency' in payment?payment.currency:'MZN';
     const value='amount_minor' in payment?Number(payment.amount_minor)/100:Number(payment.amount_mzn);
     const email=payment.customer_email?.trim().toLowerCase();
-    const user_data={client_user_agent:consent.client_user_agent,...(email?{em:[await metaHash(email)]}:{}),...(consent.fbp?{fbp:consent.fbp}:{}),...(consent.fbc?{fbc:consent.fbc}:{})};
+    const allowMatching=allowsMetaCustomerMatching(consent.notice_version);
+    const user_data={client_user_agent:consent.client_user_agent,...(allowMatching&&email?{em:[await metaHash(email)]}:{}),...(consent.fbp?{fbp:consent.fbp}:{}),...(consent.fbc?{fbc:consent.fbc}:{})};
     const response=await fetch(`https://graph.facebook.com/v26.0/${config.pixel_id}/events`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token,partner_agent:'lovable',data:[{event_name:'Purchase',event_id:eventId,event_time:Math.floor(Date.parse(payment.paid_at!)/1000),action_source:'website',event_source_url:`https://www.redoxpay.site/c/${encodeURIComponent(product.slug)}`,user_data,custom_data:{value,currency}}]}),signal:AbortSignal.timeout(8000),redirect:'manual'});
     stage='response';
     const result=await response.json().catch(()=>({})) as {events_received?:number;error?:{code?:number;is_transient?:boolean}};

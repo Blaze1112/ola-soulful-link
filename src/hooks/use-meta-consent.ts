@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { saveMetaConsent } from '@/lib/meta-consent.functions';
+import { canTrack, onConsentChange, readChoice } from '@/lib/consent';
 type Pixel = ((...args:unknown[])=>void) & {callMethod?:(...args:unknown[])=>void;queue:unknown[][];push?:Pixel;loaded?:boolean;version?:string};
 type MetaWindow = Window & {fbq?:Pixel;_fbq?:Pixel};
 function metaAllowed() { return (navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl!==true; }
@@ -24,27 +25,54 @@ function cookies() {
 }
 export function useMetaConsent(productId:string|undefined,pixelId:string|null|undefined) {
   const save=useServerFn(saveMetaConsent);
-  const [accepted,setAccepted]=useState(false);const [pending,setPending]=useState(false);const [error,setError]=useState(false);
   const capability=useRef<{id:string;token:string}|null>(null);
   const queue=useRef<Promise<void>>(Promise.resolve());
   const acceptedRef=useRef(false);
-  function choose(value:boolean) {
+  const pageViewSentRef=useRef(false);
+
+  useEffect(() => {
     if(!productId||!pixelId)return;
-    acceptedRef.current=value&&metaAllowed();setAccepted(acceptedRef.current);setError(false);setPending(true);
-    if(!acceptedRef.current)(window as MetaWindow).fbq?.('consent','revoke');
-    queue.current=queue.current.catch(()=>{}).then(async()=>{
-      const result=await save({data:{product_id:productId,accepted:acceptedRef.current,gpc:!metaAllowed(),...(capability.current??{}),...(acceptedRef.current?cookies():{})}});
-      capability.current={id:result.id,token:result.token};
-      acceptedRef.current=result.accepted;setAccepted(result.accepted);
-      if(result.accepted){initializeMetaPixel(pixelId);(window as MetaWindow).fbq?.('trackSingle',pixelId,'PageView');}
-    }).catch(()=>{acceptedRef.current=false;setAccepted(false);setError(true);(window as MetaWindow).fbq?.('consent','revoke');}).finally(()=>setPending(false));
-  }
+    let cancelled=false;
+    const sync=() => {
+      queue.current=queue.current.catch(()=>{}).then(async()=>{
+        const permitted=metaAllowed()&&(await canTrack('advertising'));
+        if(cancelled)return;
+        acceptedRef.current=permitted;
+        if(!permitted){
+          (window as MetaWindow).fbq?.('consent','revoke');
+          if(capability.current){
+            await save({data:{product_id:productId,...capability.current,accepted:false,explicit_matching:false,gpc:!metaAllowed()}});
+          }
+          return;
+        }
+        initializeMetaPixel(pixelId);
+        if(!pageViewSentRef.current){
+          pageViewSentRef.current=true;
+          (window as MetaWindow).fbq?.('trackSingle',pixelId,'PageView');
+        }
+        const explicit=readChoice('advertising')==='granted';
+        const result=await save({data:{product_id:productId,accepted:true,explicit_matching:explicit,gpc:!metaAllowed(),...(capability.current??{}),...cookies()}});
+        if(cancelled)return;
+        capability.current={id:result.id,token:result.token};
+        acceptedRef.current=result.accepted;
+        if(!result.accepted)(window as MetaWindow).fbq?.('consent','revoke');
+      }).catch(()=>{acceptedRef.current=false;(window as MetaWindow).fbq?.('consent','revoke');});
+    };
+    sync();
+    const stop=onConsentChange(sync);
+    return ()=>{cancelled=true;stop();};
+  },[productId,pixelId,save]);
+
   async function forPayment() {
     await queue.current;
-    if(!productId||!capability.current)return {};
-    const permitted=acceptedRef.current&&metaAllowed();
+    if(!productId||!pixelId)return {};
+    const permitted=metaAllowed()&&(await canTrack('advertising'));
+    acceptedRef.current=permitted;
+    if(!permitted&&!capability.current)return {};
     try {
-      const result=await save({data:{product_id:productId,...capability.current,accepted:permitted,gpc:!metaAllowed(),...(permitted?cookies():{})}});
+      const explicit=readChoice('advertising')==='granted';
+      const result=await save({data:{product_id:productId,...(capability.current??{}),accepted:permitted,explicit_matching:explicit,gpc:!metaAllowed(),...(permitted?cookies():{})}});
+      capability.current={id:result.id,token:result.token};
       return result.accepted?{meta_consent_id:result.id,meta_consent_token:result.token}:{};
     } catch{return {};}
   }
@@ -52,7 +80,7 @@ export function useMetaConsent(productId:string|undefined,pixelId:string|null|un
     if(!acceptedRef.current||!pixelId||!metaAllowed())return;
     (window as MetaWindow).fbq?.('trackSingle',pixelId,name,params,...(eventId?[{eventID:eventId}]:[]));
   }
-  return {available:!!pixelId,accepted,pending,error,choose,forPayment,track};
+  return {available:!!pixelId,forPayment,track};
 }
 export function fireVerifiedMetaPurchase(data:{pixel_id:string;event_id:string;value:number;currency:string}|null|undefined) {
   if(!data||!metaAllowed())return;

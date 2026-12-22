@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { useMetaConsent } from "@/hooks/use-meta-consent";
-import { CheckoutMetaConsent } from "@/components/checkout-meta-consent";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -253,7 +252,6 @@ function TxunaCheckout() {
             <Label htmlFor="payer-phone">Número {method === "mpesa" ? "M-Pesa" : "e-Mola"}</Label>
             <Input id="payer-phone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={method === "mpesa" ? "841234567" : "861234567"} maxLength={9} className="h-12" />
           </div>
-          <CheckoutMetaConsent meta={meta} language="pt" />
           {testResult && <p role="status" className="text-sm font-semibold">{testResult}</p>}
 
           {/* Planos */}

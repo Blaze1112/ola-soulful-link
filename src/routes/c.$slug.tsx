@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { useMetaConsent } from "@/hooks/use-meta-consent";
-import { CheckoutMetaConsent } from "@/components/checkout-meta-consent";
 import { metaPurchaseId } from "@/lib/meta-conversions";
 import { createFileRoute, useParams, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -283,7 +282,6 @@ function CheckoutPage() {
       <fieldset className="space-y-2"><legend className="text-sm font-medium mb-2">{t.payWith}</legend><div className="grid grid-cols-2 gap-2">{(["mpesa", "emola"] as const).map(value => <Button key={value} type="button" variant={method === value ? "default" : "outline"} aria-pressed={method === value} onClick={() => setMethod(value)} className="h-12"><img src={`/brands/${value}.png`} alt="" className="size-7 object-contain" />{value === "mpesa" ? "M-Pesa" : "e-Mola"}</Button>)}</div></fieldset>
       <div className="space-y-2"><Label htmlFor="offer-phone">{t.number} {method === "mpesa" ? "M-Pesa" : "e-Mola"}</Label><Input id="offer-phone" type="tel" autoComplete="tel" placeholder="+258" required maxLength={15} value={form.customer_phone} onChange={event => setForm({ ...form, customer_phone: event.target.value })} /></div>
       {modal && <div role="status" className="border border-border rounded-md p-4 text-sm">{modal.status === "processing" ? t.processing : modal.status === "pending" ? `${t.pin} ${method === "mpesa" ? "M-Pesa" : "e-Mola"}.` : modal.status === "paid" ? t.confirmed : t.retryHint}</div>}
-      <CheckoutMetaConsent meta={meta} language={language} />
       <Button type="submit" disabled={m.isPending || modal?.status === "pending" || modal?.status === "paid"} className="offer-submit pay-pulse w-full whitespace-normal h-auto py-4 font-bold">{m.isPending ? <Loader2 className="size-5 animate-spin" /> : <Lock className="size-5" />}{t.pay} · {fmt(total)}</Button>
     </form>
   </OfferCheckout>;
@@ -457,7 +455,6 @@ function CheckoutPage() {
               </div>
             )}
 
-            <CheckoutMetaConsent meta={meta} language={language} />
             {modal?.status === "paid" ? (
               <div className="space-y-3" style={{ animation: "slideUp 0.4s cubic-bezier(0.25,0.46,0.45,0.94)" }}>
                 <div className="rounded-xl border-[1.5px] p-4 flex items-start gap-3"

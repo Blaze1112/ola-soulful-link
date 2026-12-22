@@ -1,5 +1,4 @@
 import { useMetaConsent } from "@/hooks/use-meta-consent";
-import { CheckoutMetaConsent } from "@/components/checkout-meta-consent";
 import { useCheckoutLanguage } from "@/hooks/use-checkout-language";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -86,7 +85,6 @@ export function InternationalCheckout({ product }: { product: Product }) {
       <div className="flex justify-between gap-4 border-t border-border pt-5 text-xl font-bold"><span>{language === "en" ? "Total" : t.total}</span><span>{offerPrice}</span></div>
       {stripe && <p role="status" className="text-sm text-muted-foreground">{t.stripe}</p>}
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-      <CheckoutMetaConsent meta={meta} language={language} />
       <Button type="submit" disabled={busy || stripe} className="offer-submit pay-pulse w-full h-auto py-4 font-bold whitespace-normal gap-2">{busy ? <Loader2 className="size-5 animate-spin" /> : <CreditCard className="size-5" />}{busy ? t.processing : `${t.pay.toUpperCase()} ${offerPrice}`}</Button>
       {busy && <p role="status" className="text-center text-sm">{t.processing}</p>}
       {resume && !busy && <Button type="button" variant="outline" className="w-full whitespace-normal h-auto py-3" onClick={() => window.location.assign(resume.authorization_url)}>{t.continue}<ArrowRight className="size-4" /></Button>}
@@ -117,7 +115,6 @@ export function InternationalCheckout({ product }: { product: Product }) {
         <div className="flex items-center gap-3 text-muted-foreground py-4 border-y border-border"><ShieldCheck className="size-6 text-success shrink-0" /><p className="text-sm">{t.cardSafety} {stripe ? "Stripe" : "Paystack"}.</p></div>
         {stripe && <p role="status" className="text-sm text-muted-foreground">{t.stripe}</p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-        <CheckoutMetaConsent meta={meta} language={language} />
       <Button type="submit" disabled={busy || stripe} className="pay-pulse w-full h-auto min-h-16 py-4 text-lg font-bold rounded-lg whitespace-normal gap-2">{busy ? <Loader2 className="size-5 animate-spin shrink-0" /> : <Lock className="size-5 shrink-0" />}{busy ? t.processing : `${t.finish} · ${price}`}</Button>
         {resume && !busy && <Button type="button" variant="outline" className="w-full" onClick={() => window.location.assign(resume.authorization_url)}>{t.continue}<ArrowRight className="size-4" /></Button>}
         <p className="text-center text-sm text-muted-foreground">{t.charge} {product.currency} · {t.exchange}</p>

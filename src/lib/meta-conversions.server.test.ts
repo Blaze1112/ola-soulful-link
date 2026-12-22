@@ -3,12 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { sendMetaPurchase } from './meta-conversions.server';
 type Row=Record<string,unknown>;
-async function fixture(currency='ZAR') {
+async function fixture(currency='ZAR', notice_version='meta-purchase-v1') {
   vi.stubEnv('SELLER_META_TOKEN_ENCRYPTION_KEY','fixture-key-not-a-provider-credential');
   const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fixture-key-not-a-provider-credential')),'AES-GCM',false,['encrypt']);
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode('fixture-token'));
-  const consent:Row={id:'c',user_id:'seller',product_id:'p',accepted:true,accepted_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+86400000).toISOString(),client_user_agent:'Fixture browser',payment_kind:'international',payment_id:'tx'};
+  const consent:Row={id:'c',user_id:'seller',product_id:'p',accepted:true,notice_version,accepted_at:new Date(Date.now()-60000).toISOString(),expires_at:new Date(Date.now()+86400000).toISOString(),client_user_agent:'Fixture browser',payment_kind:'international',payment_id:'tx'};
   const payment:Row={id:'tx',user_id:'seller',product_id:'p',status:'paid',paid_at:new Date(Date.now()-30000).toISOString(),amount_minor:59900,currency,customer_email:' Buyer@Example.test '};
   const config:Row={user_id:'seller',scope_key:'p',pixel_id:'12345',eligible_for_ads:true,token_ciphertext:JSON.stringify({iv:[...iv],data:[...new Uint8Array(encrypted)]})};
   const tables:Record<string,Row[]>={international_payments:[payment],transactions:[],meta_checkout_consents:[consent],seller_meta_settings:[config],products:[{id:'p',user_id:'seller',slug:'fixture-product'}],meta_conversion_events:[]};
@@ -65,5 +65,15 @@ describe('private verified Meta transport',()=>{
   const f=await fixture();const transport=vi.fn(async()=>Response.json({error:{code:190}},{status:401}));vi.stubGlobal('fetch',transport);
   await sendMetaPurchase(f.client,'international','tx');await sendMetaPurchase(f.client,'international','tx');
   expect(transport).toHaveBeenCalledTimes(1);expect(f.tables['meta_conversion_events']?.[0]).toMatchObject({status:'failed',attempts:2,meta_error_code:190});
+ });
+ it('sends regional ordinary Purchase without hashed email customer matching',async()=>{
+  const f=await fixture('ZAR','meta-regional-ordinary-v1');const transport=vi.fn(async()=>Response.json({events_received:1}));vi.stubGlobal('fetch',transport);
+  await sendMetaPurchase(f.client,'international','tx');
+  expect(transport).toHaveBeenCalledTimes(1);
+  const call=transport.mock.calls[0] as unknown as [string,RequestInit];const body=JSON.parse(String(call[1].body));
+  expect(body.data[0].custom_data).toEqual({value:599,currency:'ZAR'});
+  expect(body.data[0].user_data).not.toHaveProperty('em');
+  expect(body.data[0].user_data.client_user_agent).toBe('Fixture browser');
+  expect(f.tables['meta_conversion_events']?.[0]?.['status']).toBe('sent');
  });
 });
